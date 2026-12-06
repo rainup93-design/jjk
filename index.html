@@ -501,8 +501,8 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 
   <button id="s-start">⚡ 전투 시작 ⚡</button>
   <div class="s-hint" id="lobby-hint">
-    <b>P1 / 싱글:</b> WASD 이동 | Space 점프 | 좌클릭(또는 G) 펀치 | F 방어 | 1·2·3·4 기술 | 우클릭 드래그 화면회전<br>
-    <b>로컬 2P:</b> 방향키 이동 | 우Shift 점프 | J 펀치 | L 방어 | U·I·O·P 기술
+    <b>P1 / 싱글:</b> WASD 이동 | Space 점프 | 좌클릭(또는 G) 펀치 | F 방어 | <b>E 간이영역</b> | 1·2·3·4 기술 | 우클릭 드래그 화면회전<br>
+    <b>로컬 2P:</b> 방향키 이동 | 우Shift 점프 | J 펀치 | L 방어 | <b>M 간이영역</b> | U·I·O·P 기술
   </div>
 </div>
 
@@ -571,7 +571,13 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
     <div class="ab-cd-txt" id="txt-dom">준비</div>
     <div class="cd-track"><div class="cd-bar" id="cd-dom" style="width:100%"></div></div>
   </div>
-  <div class="ab-slot ready" style="border-color:rgba(56,189,248,.65);">
+  <div class="ab-slot" id="sl-simple" style="border-color:rgba(56,189,248,.65);">
+    <div class="ab-key">E</div>
+    <div class="ab-name">간이영역<br>(영역방어)</div>
+    <div class="ab-cd-txt" id="txt-simple">준비</div>
+    <div class="cd-track"><div class="cd-bar" id="cd-simple" style="width:100%;background:#38bdf8;"></div></div>
+  </div>
+  <div class="ab-slot ready" style="border-color:rgba(56,189,248,.45);">
     <div class="ab-key">F</div>
     <div class="ab-name">방어<br>(유지)</div>
     <div class="ab-cd-txt" style="color:#38bdf8;">상시</div>
@@ -901,7 +907,7 @@ let netRole = null; // 'host' | 'guest'
 let guestInput = { mx:0, mz:0, jump:false, block:false, punch:false, ab1:false, ab2:false, main:false, domain:false };
 let netSyncInt = null;
 let remoteInfo = { charIdx: 2, lv: 1, name: '상대방' };
-let pendingGuest = { ab1:false, ab2:false, main:false, domain:false };
+let pendingGuest = { ab1:false, ab2:false, main:false, domain:false, simple:false };
 
 function cleanupPeer() {
   if (netSyncInt) { clearInterval(netSyncInt); netSyncInt = null; }
@@ -1471,6 +1477,11 @@ function activateDomain(caster, opponent, isRemote=false) {
   domInterval = setInterval(() => {
     tick++;
     if (!domActive || tick > DOM_DUR) { clearInterval(domInterval); return; }
+    if (opponent.simpleDomainTime > 0) {
+      spawnRing(opponent.pos.clone(), 0x38bdf8, 18);
+      showDmg(0, opponent.side, 0x38bdf8, true);
+      return;
+    }
     const dPerTick = (charData.mv.domain.dmg * caster.atkMult) / DOM_DUR;
     opponent.takeDmg(dPerTick, charData.color, false);
     if (charData.domainType === 'sukuna') spawnSlash(opponent.pos.clone(), 0xff2222, 5);
@@ -1512,15 +1523,47 @@ class Player {
     this.ARadius = 25.5;
     this.walkPhase = 0;
     this.atkAnim = 0;
-    this.cds = { punch:0, ab1:0, ab2:0, main:0, domain:0 };
+    this.simpleDomainTime = 0;
+    this.cds = { punch:0, ab1:0, ab2:0, main:0, domain:0, simple:0 };
     const md = buildMesh(cd, side);
     this.mesh = md.group; this.torso = md.torso;
     this.leftArm = md.leftArm; this.rightArm = md.rightArm;
     this.leftLeg = md.leftLeg; this.rightLeg = md.rightLeg;
     this.rikaMesh = md.rikaMesh;
     this.aura = md.aura; this.auraMat = md.auraMat;
+
+    // 간이영역 3D 결계 메쉬
+    this.simpleDomainMesh = new THREE.Group();
+    const sdRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.0, 36),
+      new THREE.MeshBasicMaterial({ color:0x38bdf8, side:THREE.DoubleSide, transparent:true, opacity:.85 })
+    );
+    sdRing.rotation.x = -Math.PI/2; sdRing.position.y = .08;
+    this.simpleDomainMesh.add(sdRing);
+    const sdDome = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.8, 2.8, 2.6, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color:0x0ea5e9, transparent:true, opacity:.16, side:THREE.DoubleSide })
+    );
+    sdDome.position.y = 1.3;
+    this.simpleDomainMesh.add(sdDome);
+    this.simpleDomainMesh.visible = false;
+    this.mesh.add(this.simpleDomainMesh);
   }
   get pos() { return this.mesh.position; }
+
+  activateSimpleDomain(isRemote=false) {
+    if (!isRemote && this.cds.simple > 0) return false;
+    this.cds.simple = 14;
+    this.simpleDomainTime = 4.5;
+    this.stunTime = 0;
+    showSkill(this.side===1 ? 'p1' : 'ai', '신·음류 간이영역');
+    showCT('신·음류 간이영역!', 0x38bdf8);
+    spawnRing(this.pos.clone(), 0x38bdf8, 22);
+    if (netRole === 'host' && !isRemote && conn && conn.open) {
+      conn.send({ type:'fx', who:this.side, moveType:'simple' });
+    }
+    return true;
+  }
 
   animateLimbs(dt, spd) {
     this.atkAnim = Math.max(0, this.atkAnim - dt * 4);
@@ -1562,6 +1605,9 @@ class Player {
     if (this.dead) return;
     for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt);
     this.stunTime = Math.max(0, this.stunTime - dt);
+    this.simpleDomainTime = Math.max(0, this.simpleDomainTime - dt);
+    this.simpleDomainMesh.visible = (this.simpleDomainTime > 0);
+    if (this.simpleDomainTime > 0) this.simpleDomainMesh.rotation.y += dt * 2.5;
 
     this.vel.y -= 14*dt;
     this.vel.x *= .72; this.vel.z *= .72;
@@ -1742,6 +1788,7 @@ class Player {
     let d = amount;
     const blocked = this.isBlocking && canBlock;
     if (blocked) d *= .28;
+    if (this.simpleDomainTime > 0) d *= .45;
     this.hp = Math.max(0, this.hp - d);
     if (!blocked) this.stunTime = Math.max(this.stunTime, .2);
     const kbDir = this.pos.clone().sub(game.opp(this).pos).normalize();
@@ -1793,6 +1840,9 @@ class AI {
   }
   decide(opp, diff) {
     const dist = this.p.pos.distanceTo(opp.pos), myHP = this.p.hp / this.p.maxHP;
+    if (domActive && this.p.cds.simple<=0 && this.p.simpleDomainTime<=0 && Math.random()<0.65) {
+      this.p.activateSimpleDomain();
+    }
     if (this.p.cds.domain<=0 && !domActive && (myHP<diff.domThr || Math.random()<diff.agg*.05)) { this.state = 'DOMAIN'; return; }
     if (dist<4.5 && opp.isAttacking && Math.random()<diff.block) { this.state = 'BLOCK'; return; }
     if (myHP<.15 && Math.random()<.45) { this.state = 'RETREAT'; return; }
@@ -1847,6 +1897,7 @@ function handleRemoteFX(fx) {
   const caster = fx.who === 1 ? game.player : game.ai;
   const target = fx.who === 1 ? game.ai : game.player;
   if (!caster || !target) return;
+  if (fx.moveType === 'simple') { caster.activateSimpleDomain(true); return; }
   const mv = caster.cd.mv[fx.moveType];
   if (!mv) return;
   showSkill(fx.who === 1 ? 'p1' : 'ai', mv.name);
@@ -1885,6 +1936,14 @@ function updateHUD() {
     if (slot) { slot.classList.toggle('ready', cd <= 0); slot.classList.toggle('oncd', cd > 0); }
     if (txt)  txt.textContent = cd > 0 ? cd.toFixed(1) + '초' : '사용 가능';
   }
+  // 간이영역 UI 갱신
+  const sCd = me.cds.simple || 0;
+  const sBar = document.getElementById('cd-simple');
+  const sSlot = document.getElementById('sl-simple');
+  const sTxt = document.getElementById('txt-simple');
+  if (sBar) sBar.style.width = Math.max(0, 1 - sCd/14)*100 + '%';
+  if (sSlot) { sSlot.classList.toggle('ready', sCd <= 0); sSlot.classList.toggle('oncd', sCd > 0); }
+  if (sTxt) sTxt.textContent = me.simpleDomainTime > 0 ? `유지 ${me.simpleDomainTime.toFixed(1)}초` : (sCd > 0 ? sCd.toFixed(1) + '초' : '사용 가능');
   document.getElementById('block-ind').classList.toggle('show', me.isBlocking);
   if (domActive) document.getElementById('domain-timer-bar').style.width = (domTimer/DOM_DUR*280) + 'px';
 }
@@ -2002,9 +2061,9 @@ function startGame(c1Idx=p1CharIdx, lv1=null, c2Idx=oppCharIdx, lv2=1) {
         conn.send({
           type:'input', mx:+mv.x.toFixed(2), mz:+mv.z.toFixed(2), jump:!!keys['Space'], block:!!keys['KeyF'],
           punch:!!(leftMouseHeld || keys['KeyG']),
-          ab1:pendingGuest.ab1, ab2:pendingGuest.ab2, main:pendingGuest.main, domain:pendingGuest.domain
+          ab1:pendingGuest.ab1, ab2:pendingGuest.ab2, main:pendingGuest.main, domain:pendingGuest.domain, simple:pendingGuest.simple
         });
-        pendingGuest.ab1 = pendingGuest.ab2 = pendingGuest.main = pendingGuest.domain = false;
+        pendingGuest.ab1 = pendingGuest.ab2 = pendingGuest.main = pendingGuest.domain = pendingGuest.simple = false;
       }
     }, 50);
   }
@@ -2112,6 +2171,12 @@ function animate() {
 
       if (domActive) domTimer -= dt;
       for (const k in a.cds) a.cds[k] = Math.max(0, a.cds[k] - dt);
+      a.simpleDomainTime = Math.max(0, a.simpleDomainTime - dt);
+      p.simpleDomainTime = Math.max(0, p.simpleDomainTime - dt);
+      a.simpleDomainMesh.visible = (a.simpleDomainTime > 0);
+      if (a.simpleDomainTime > 0) a.simpleDomainMesh.rotation.y += dt * 2.5;
+      p.simpleDomainMesh.visible = (p.simpleDomainTime > 0);
+      if (p.simpleDomainTime > 0) p.simpleDomainMesh.rotation.y += dt * 2.5;
 
       for (let i=projectiles.length-1; i>=0; i--) {
         const pr = projectiles[i]; pr.life -= dt;
@@ -2136,6 +2201,7 @@ function animate() {
       updateHUD();
     } else {
       // ── Host / AI / Local 2P Simulation ──
+      if (!p.dead && keys['KeyE']) { p.activateSimpleDomain(); keys['KeyE'] = false; }
       if (!p.dead && p.stunTime <= 0) {
         p.isBlocking = !!keys['KeyF'];
         if (!p.isBlocking) {
@@ -2156,8 +2222,10 @@ function animate() {
 
       if (gameMode === 'ai' && game.aiCtrl) {
         game.aiCtrl.update(dt, p);
-      } else if (gameMode === 'local2p' && !a.dead && a.stunTime <= 0) {
-        a.isBlocking = !!keys['KeyL'];
+      } else if (gameMode === 'local2p' && !a.dead) {
+        if (keys['KeyM']) { a.activateSimpleDomain(); keys['KeyM'] = false; }
+        if (a.stunTime <= 0) {
+          a.isBlocking = !!keys['KeyL'];
         if (!a.isBlocking) {
           const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
           const rgt = new THREE.Vector3( Math.cos(camYaw), 0, -Math.sin(camYaw));
@@ -2172,7 +2240,10 @@ function animate() {
           if (keys['KeyO']) { a.attack('main', p);   keys['KeyO'] = false; }
           if (keys['KeyP']) { a.attack('domain', p); keys['KeyP'] = false; }
         }
-      } else if (gameMode === 'online' && netRole === 'host' && !a.dead && a.stunTime <= 0) {
+        }
+      } else if (gameMode === 'online' && netRole === 'host' && !a.dead) {
+        if (guestInput.simple) { a.activateSimpleDomain(); guestInput.simple = false; }
+        if (a.stunTime <= 0) {
         a.isBlocking = !!guestInput.block;
         if (!a.isBlocking) {
           a.vel.x += guestInput.mx * a.spdMult * 2.8;
@@ -2183,6 +2254,7 @@ function animate() {
           if (guestInput.ab2)    { a.attack('ab2', p);    guestInput.ab2 = false; }
           if (guestInput.main)   { a.attack('main', p);   guestInput.main = false; }
           if (guestInput.domain) { a.attack('domain', p); guestInput.domain = false; }
+        }
         }
       }
 
@@ -2238,6 +2310,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Digit2') pendingGuest.ab2 = true;
   if (e.code === 'Digit3') pendingGuest.main = true;
   if (e.code === 'Digit4') pendingGuest.domain = true;
+  if (e.code === 'KeyE')   pendingGuest.simple = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
