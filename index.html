@@ -330,6 +330,31 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 .bug-list { margin-top:14px; border-top:1px solid rgba(255,255,255,.12); padding-top:12px; display:flex; flex-direction:column; gap:8px; }
 .bug-item { background:rgba(255,255,255,.05); border-radius:8px; padding:9px 11px; font-size:12px; border-left:3px solid #fbbf24; }
 .bug-item-top { display:flex; justify-content:space-between; color:#94a3b8; font-size:10px; margin-bottom:3px; }
+
+/* ── Admin Panel ── */
+.user-badge.admin { background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; box-shadow:0 0 12px rgba(245,158,11,.6); }
+#open-admin-btn {
+  display:none; padding:5px 12px; border-radius:8px; border:1px solid rgba(244,63,94,.6);
+  background:linear-gradient(135deg,#e11d48,#f59e0b); color:#fff; cursor:pointer; font-size:12px; font-weight:900;
+}
+#open-admin-btn:hover { transform:scale(1.04); }
+#admin-modal {
+  position:fixed; inset:0; background:rgba(0,0,0,.8); backdrop-filter:blur(4px);
+  display:none; align-items:center; justify-content:center; z-index:310; padding:16px;
+}
+#admin-modal.open { display:flex; }
+.admin-box {
+  width:520px; max-width:96vw; max-height:90vh; overflow-y:auto;
+  background:#0f172a; border:2px solid #f43f5e; border-radius:16px;
+  padding:22px; color:#fff; box-shadow:0 0 40px rgba(244,63,94,.4);
+}
+.admin-sec { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:12px; margin-bottom:12px; }
+.admin-sec-title { font-size:13px; font-weight:900; color:#fda4af; margin-bottom:8px; }
+.admin-row { display:flex; gap:8px; flex-wrap:wrap; }
+.admin-btn { padding:8px 12px; border:none; border-radius:8px; font-weight:bold; font-size:12px; cursor:pointer; color:#fff; background:#3b82f6; }
+.admin-btn:hover { opacity:.9; }
+.admin-btn.gold { background:linear-gradient(135deg,#f59e0b,#d97706); color:#111; }
+.admin-btn.red  { background:#e11d48; }
 </style>
 </head>
 <body>
@@ -360,6 +385,44 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   </div>
 </div>
 
+<!-- ══ ADMIN MODAL (운영자 '우상' 전용) ══ -->
+<div id="admin-modal">
+  <div class="admin-box">
+    <div class="bug-head">
+      <h3 style="color:#fda4af;">👑 운영자 관리 패널 (우상)</h3>
+      <button id="close-admin-btn" style="background:rgba(255,255,255,.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;">✕</button>
+    </div>
+    <div class="admin-sec">
+      <div class="admin-sec-title">🪙 코인 &amp; 캐릭터 육성</div>
+      <div class="admin-row">
+        <button class="admin-btn gold" id="adm-coin-1k">+1,000 코인</button>
+        <button class="admin-btn gold" id="adm-coin-10k">+10,000 코인</button>
+        <button class="admin-btn" id="adm-lv-1">전체 캐릭터 +1 Lv</button>
+        <button class="admin-btn" id="adm-lv-5">전체 캐릭터 +5 Lv</button>
+      </div>
+    </div>
+    <div class="admin-sec">
+      <div class="admin-sec-title">📡 버그 제보 Discord 웹훅 설정 (이 브라우저 저장)</div>
+      <div class="admin-row">
+        <input id="adm-webhook-in" class="bug-field" style="flex:1;margin:0;" type="text" placeholder="https://discord.com/api/webhooks/...">
+        <button class="admin-btn" id="adm-save-wh">저장</button>
+      </div>
+    </div>
+    <div class="admin-sec">
+      <div class="admin-sec-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>🐛 접수된 버그 제보 목록</span>
+        <button class="admin-btn red" id="adm-clear-bugs" style="padding:4px 8px;font-size:11px;">전체 삭제</button>
+      </div>
+      <div id="adm-bug-list" style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div class="admin-sec" style="margin-bottom:0;">
+      <div class="admin-sec-title">👥 가입된 유저 목록</div>
+      <div id="adm-user-list" style="max-height:120px;overflow-y:auto;font-size:12px;color:#cbd5e1;line-height:1.7;"></div>
+    </div>
+    <div id="adm-msg" style="font-size:12px;color:#4ade80;margin-top:8px;min-height:16px;"></div>
+  </div>
+</div>
+
 <!-- ══ AUTH SCREEN ══ -->
 <div id="auth-screen">
   <div class="auth-box">
@@ -385,6 +448,7 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
       <span id="ui-record">전적: 0승 0패</span>
     </div>
     <div class="top-actions">
+      <button id="open-admin-btn">👑 운영자 메뉴</button>
       <button id="open-bug-btn">🐛 버그 문의</button>
       <button id="logout-btn">로그아웃</button>
     </div>
@@ -607,6 +671,71 @@ const CHARS = [
       domain: { name:'추령주법·대공명(大共鳴)', dmg:45, rng:999, cd:45,   col:0xff6600, type:'domain' },
     }
   },
+  {
+    id:'yuta', name:'옷코츠 유타', emoji:'⚔️', img:'./images/yuta.png',
+    color:0xaa44ff, skin:0xffeedd, hair:0x11111a, cloth:0xf1f5f9, pants:0x111118, weapon:'katana', rika:true,
+    domainName:'영역전개 「진안상애(真贋相愛)」', domainColor:0x8822ff, domainType:'yuta',
+    stats:{ spd:1.1, hp:105, atk:1.12 },
+    mv:{
+      punch:  { name:'카타나 참격',            dmg:8,  rng:3.2, cd:0.32, col:0xc084fc, type:'melee' },
+      ab1:    { name:'리카·부분 현현',         dmg:15, rng:5.2, cd:2.3,  col:0x9333ea, type:'rika_slash' },
+      ab2:    { name:'주언「움직이지 마」',    dmg:14, rng:9.0, cd:4.5,  col:0xe879f9, type:'cursed_speech' },
+      main:   { name:'순애포 (純愛砲)',        dmg:35, rng:13,  cd:8.0,  col:0xd946ef, type:'pure_love' },
+      domain: { name:'영역전개 「진안상애(真贋相愛)」', dmg:48, rng:999, cd:45, col:0x8822ff, type:'domain' },
+    }
+  },
+  {
+    id:'toudou', name:'토도 아오이', emoji:'👏', img:'./images/toudou.png',
+    color:0xf43f5e, skin:0xf0b890, hair:0x1a1412, cloth:0xf0b890, pants:0x2e1065, scar:true, bulky:true,
+    domainName:'영역전개 「불의유희·절정」', domainColor:0xe11d48, domainType:'toudou',
+    stats:{ spd:1.15, hp:115, atk:1.08 },
+    mv:{
+      punch:  { name:'체술 강타',              dmg:8,  rng:2.8, cd:0.32, col:0xfb7185, type:'melee' },
+      ab1:    { name:'불의유희 (부기우기)',    dmg:12, rng:18,  cd:2.6,  col:0xf43f5e, type:'boogie_woogie' },
+      ab2:    { name:'단련된 러시',            dmg:20, rng:4.8, cd:3.8,  col:0xe11d48, type:'aoe_kick' },
+      main:   { name:'흑섬 (黒閃)',            dmg:33, rng:4.2, cd:7.2,  col:0xff0033, type:'blackflash' },
+      domain: { name:'영역전개 「불의유희·절정」', dmg:46, rng:999, cd:45, col:0xe11d48, type:'domain' },
+    }
+  },
+  {
+    id:'nanami', name:'나나미 켄토', emoji:'👔', img:'./images/nanami.png',
+    color:0xfbbf24, skin:0xffddbb, hair:0xfde047, cloth:0xd6c7a9, tie:0x15803d, goggles:true, weapon:'cleaver',
+    domainName:'영역전개 「십획주법·단절」', domainColor:0xd97706, domainType:'nanami',
+    stats:{ spd:1.05, hp:108, atk:1.1 },
+    mv:{
+      punch:  { name:'7:3 둔기 타격',          dmg:8,  rng:3.0, cd:0.34, col:0xfcd34d, type:'melee' },
+      ab1:    { name:'십획주법 「7:3」',       dmg:15, rng:4.5, cd:2.3,  col:0xf59e0b, type:'ratio' },
+      ab2:    { name:'와락와락 (瓦落瓦落)',    dmg:21, rng:6.5, cd:4.0,  col:0xb45309, type:'collapse' },
+      main:   { name:'시간외 노동·극점',       dmg:34, rng:5.5, cd:7.5,  col:0xfbbf24, type:'overtime' },
+      domain: { name:'영역전개 「십획주법·단절」', dmg:47, rng:999, cd:45, col:0xd97706, type:'domain' },
+    }
+  },
+  {
+    id:'getou', name:'게토 스구루', emoji:'🌀', img:'./images/getou.png',
+    color:0x6d28d9, skin:0xffeedd, hair:0x0f0f16, cloth:0x3b0764, monk:true,
+    domainName:'영역전개 「태장변예」', domainColor:0x4c1d95, domainType:'getou',
+    stats:{ spd:1.05, hp:104, atk:1.1 },
+    mv:{
+      punch:  { name:'유운 타격',              dmg:7,  rng:3.1, cd:0.34, col:0xa855f7, type:'melee' },
+      ab1:    { name:'주령 해방',              dmg:14, rng:9.5, cd:2.3,  col:0x312e81, type:'curses' },
+      ab2:    { name:'주령 군체 습격',         dmg:20, rng:7.0, cd:4.0,  col:0x4c1d95, type:'squid' },
+      main:   { name:'극의 번 「소용돌이」',   dmg:35, rng:11,  cd:7.8,  col:0x581c87, type:'uzumaki' },
+      domain: { name:'영역전개 「태장변예」',  dmg:48, rng:999, cd:45,   col:0x4c1d95, type:'domain' },
+    }
+  },
+  {
+    id:'mahito', name:'마히토', emoji:'🎭', img:'./images/mahito.png',
+    color:0x38bdf8, skin:0xe2e8f0, hair:0x93c5fd, cloth:0x1e293b, stitches:true,
+    domainName:'영역전개 「자폐원돈과(自閉円頓裹)」', domainColor:0x1e1b4b, domainType:'mahito',
+    stats:{ spd:1.12, hp:106, atk:1.08 },
+    mv:{
+      punch:  { name:'변형 촉수 타격',         dmg:7,  rng:3.2, cd:0.32, col:0x7dd3fc, type:'melee' },
+      ab1:    { name:'무위전변 (無為転変)',    dmg:14, rng:4.5, cd:2.3,  col:0x38bdf8, type:'transfigure' },
+      ab2:    { name:'다중혼 이성체',          dmg:20, rng:8.0, cd:3.9,  col:0x6366f1, type:'polymorph' },
+      main:   { name:'변살즉령체 (遍殺即霊体)', dmg:34, rng:5.5, cd:7.5,  col:0x0f172a, type:'true_form' },
+      domain: { name:'영역전개 「자폐원돈과(自閉円頓裹)」', dmg:49, rng:999, cd:45, col:0x1e1b4b, type:'domain' },
+    }
+  },
 ];
 
 // ══════════════════════════════════════════════
@@ -614,8 +743,10 @@ const CHARS = [
 // ══════════════════════════════════════════════
 const USERS_KEY = 'jjk_3d_users_v1';
 const LAST_KEY  = 'jjk_3d_last_user_v1';
+const ADMIN_ID  = '우상';
 
 let currentUser = null; // { username, data }
+function isAdmin() { return currentUser && !currentUser.isGuest && currentUser.username === ADMIN_ID; }
 
 function loadAllUsers() {
   try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); }
@@ -785,7 +916,10 @@ function cleanupPeer() {
 function refreshLobbyUI() {
   if (!currentUser) return;
   if (typeof currentUser.data.coins !== 'number') currentUser.data.coins = 0;
-  document.getElementById('ui-username').textContent = (currentUser.isGuest ? '👤 게스트' : '👤 ' + currentUser.username);
+  const uBadge = document.getElementById('ui-username');
+  uBadge.textContent = isAdmin() ? `👑 운영자 (${currentUser.username})` : (currentUser.isGuest ? '👤 게스트' : '👤 ' + currentUser.username);
+  uBadge.classList.toggle('admin', isAdmin());
+  document.getElementById('open-admin-btn').style.display = isAdmin() ? 'inline-block' : 'none';
   document.getElementById('ui-coins').textContent    = `🪙 ${currentUser.data.coins.toLocaleString()} 코인`;
   document.getElementById('ui-record').textContent   = `전적: ${currentUser.data.wins}승 ${currentUser.data.losses}패`;
 
@@ -1044,56 +1178,183 @@ function buildArena() {
 }
 
 // ══════════════════════════════════════════════
-// CHARACTER MESH
+// CHARACTER MESH (유튜브 3D 로우폴리 관절 휴머노이드 & 무기)
 // ══════════════════════════════════════════════
 function buildMesh(c, side) {
   const g = new THREE.Group();
-  const bMat = new THREE.MeshStandardMaterial({ color:c.cloth, roughness:.7 });
-  const sMat = new THREE.MeshStandardMaterial({ color:c.skin, roughness:.6 });
-  const hMat = new THREE.MeshStandardMaterial({ color:c.hair });
+  const bodyScale = c.bulky ? 1.16 : 1.0;
+  const rig = new THREE.Group();
+  rig.scale.set(bodyScale, c.bulky ? 1.06 : 1.0, bodyScale);
+  g.add(rig);
 
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.4, 1.2, 8, 16), bMat);
-  body.position.y = 1.2; body.castShadow = true; g.add(body);
+  const bMat = new THREE.MeshStandardMaterial({ color:c.cloth, roughness:.65 });
+  const pMat = new THREE.MeshStandardMaterial({ color:c.pants || c.cloth, roughness:.75 });
+  const sMat = new THREE.MeshStandardMaterial({ color:c.skin, roughness:.55 });
+  const hMat = new THREE.MeshStandardMaterial({ color:c.hair, roughness:.5 });
+  const darkMat = new THREE.MeshStandardMaterial({ color:0x0f172a, roughness:.7 });
 
-  if (c.hood) {
-    const hood = new THREE.Mesh(new THREE.TorusGeometry(.36, .1, 8, 16), new THREE.MeshStandardMaterial({ color:c.hood }));
-    hood.rotation.x = Math.PI/2; hood.position.y = 1.85; g.add(hood);
+  // Torso (상체 + 교복 칼라 + 벨트/단추)
+  const torso = new THREE.Group();
+  torso.position.y = 1.38;
+  rig.add(torso);
+
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(.72, .86, .42), bMat);
+  chest.castShadow = true; chest.receiveShadow = true;
+  torso.add(chest);
+
+  // Waist / Belt
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(.74, .12, .44), darkMat);
+  belt.position.y = -.38; torso.add(belt);
+
+  // Collar & Gold Buttons (교복 스타일)
+  if (!c.bulky && !c.monk) {
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.24, .27, .18, 12), bMat);
+    collar.position.y = .46; torso.add(collar);
+    if (!c.tie) {
+      [-0.08, 0.14].forEach(by => {
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 6), new THREE.MeshStandardMaterial({ color:0xfbbf24, metalness:.6 }));
+        btn.position.set(0, by, .22); torso.add(btn);
+      });
+    }
+  }
+  if (c.hood) { // 이타도리 빨간 후드
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(.28, .09, 8, 14), new THREE.MeshStandardMaterial({ color:c.hood }));
+    hood.rotation.x = Math.PI/2; hood.position.y = .46; torso.add(hood);
+  }
+  if (c.tie) { // 나나미 초록 넥타이
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(.1, .48, .05), new THREE.MeshStandardMaterial({ color:c.tie }));
+    tie.position.set(0, .1, .22); torso.add(tie);
+  }
+  if (c.monk) { // 게토 가사 (보라/금색 띠)
+    const sash = new THREE.Mesh(new THREE.BoxGeometry(.76, .22, .46), new THREE.MeshStandardMaterial({ color:0xd97706 }));
+    sash.rotation.z = .42; sash.position.y = .05; torso.add(sash);
   }
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 16), sMat);
-  head.position.y = 2.3; head.castShadow = true; g.add(head);
+  // Head Group
+  const headGrp = new THREE.Group();
+  headGrp.position.y = .76;
+  torso.add(headGrp);
 
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 10), hMat);
-  hair.position.y = 2.47; hair.scale.set(1, .75, 1); g.add(hair);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.52, .52, .52), sMat);
+  head.castShadow = true; headGrp.add(head);
 
+  // Hair Base + 3D Spikes / Long Hair
+  const hairCap = new THREE.Mesh(new THREE.BoxGeometry(.56, .24, .56), hMat);
+  hairCap.position.y = .22; headGrp.add(hairCap);
+  if (c.id === 'gojo' || c.id === 'megumi' || c.id === 'itadori' || c.id === 'sukuna') {
+    for (let i=0; i<7; i++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .34, 5), hMat);
+      const ang = (i/7)*Math.PI*2;
+      sp.position.set(Math.cos(ang)*.16, .34, Math.sin(ang)*.16);
+      sp.rotation.set(Math.sin(ang)*.45, 0, -Math.cos(ang)*.45);
+      headGrp.add(sp);
+    }
+  } else if (c.id === 'getou' || c.id === 'mahito') {
+    const backHair = new THREE.Mesh(new THREE.BoxGeometry(.54, .65, .2), hMat);
+    backHair.position.set(0, -.08, -.22); headGrp.add(backHair);
+  } else if (c.id === 'toudou') {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8), hMat);
+    bun.position.set(0, .36, -.12); headGrp.add(bun);
+  }
+
+  // Eyes / Blindfold / Goggles / Scar / Stitches
   if (c.blindfold) {
-    const bf = new THREE.Mesh(new THREE.CylinderGeometry(.33, .33, .14, 16), new THREE.MeshStandardMaterial({ color:0x050505 }));
-    bf.position.y = 2.33; g.add(bf);
+    const bf = new THREE.Mesh(new THREE.BoxGeometry(.55, .17, .55), new THREE.MeshStandardMaterial({ color:0x050508 }));
+    bf.position.y = .05; headGrp.add(bf);
+  } else if (c.goggles) {
+    [-0.13, 0.13].forEach(x => {
+      const gog = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .08, 12), new THREE.MeshStandardMaterial({ color:0x111111, metalness:.5 }));
+      gog.rotation.x = Math.PI/2; gog.position.set(x, .04, .25); headGrp.add(gog);
+    });
   } else {
     [-0.12, 0.12].forEach(x => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 8), new THREE.MeshBasicMaterial({ color:c.tattoos ? 0xff2222 : 0x111111 }));
-      eye.position.set(x, 2.33, .29); g.add(eye);
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(.09, .06, .04), new THREE.MeshBasicMaterial({ color:c.tattoos ? 0xff2222 : 0x111827 }));
+      eye.position.set(x, .04, .26); headGrp.add(eye);
+    });
+  }
+  if (c.scar) {
+    const sc = new THREE.Mesh(new THREE.BoxGeometry(.04, .34, .03), new THREE.MeshBasicMaterial({ color:0x9f1239 }));
+    sc.position.set(-.13, 0, .27); sc.rotation.z = .35; headGrp.add(sc);
+  }
+  if (c.stitches) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(.36, .03, .03), new THREE.MeshBasicMaterial({ color:0x334155 }));
+    st.position.set(0, -.12, .27); headGrp.add(st);
+  }
+  if (c.tattoos) {
+    [-0.18, 0.18].forEach(x => {
+      const tat = new THREE.Mesh(new THREE.BoxGeometry(.05, .24, .03), new THREE.MeshBasicMaterial({ color:0x09090b }));
+      tat.position.set(x, -.04, .27); headGrp.add(tat);
     });
   }
 
-  [-0.6, 0.6].forEach(x => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.12, .7, 6, 8), bMat);
-    arm.position.set(x, 1.3, 0); arm.rotation.z = x>.5 ? -.3 : .3; g.add(arm);
-  });
-  [-0.22, 0.22].forEach(x => {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.14, .8, 6, 8), bMat);
-    leg.position.set(x, .4, 0); g.add(leg);
-  });
+  // Articulated Arms (어깨 피벗 + 상완/하완/손 + 무기)
+  function makeArm(isRight) {
+    const pivot = new THREE.Group();
+    pivot.position.set(isRight ? -.49 : .49, .34, 0);
+    const armMesh = new THREE.Mesh(new THREE.BoxGeometry(.22, .68, .22), bMat);
+    armMesh.position.y = -.3; armMesh.castShadow = true; pivot.add(armMesh);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(.2, .18, .2), sMat);
+    hand.position.y = -.7; pivot.add(hand);
 
-  const auraMat = new THREE.MeshBasicMaterial({ color:c.color, transparent:true, opacity:.07, side:THREE.FrontSide });
-  const aura = new THREE.Mesh(new THREE.SphereGeometry(.95, 16, 16), auraMat);
-  aura.position.y = 1.3; g.add(aura);
-  const fLight = new THREE.PointLight(c.color, 1.5, 6); fLight.position.y = .15; g.add(fLight);
+    if (isRight) {
+      if (c.weapon === 'katana' || c.id === 'megumi') {
+        const blade = new THREE.Mesh(
+          new THREE.BoxGeometry(.05, .08, 1.35),
+          new THREE.MeshStandardMaterial({ color:c.id==='megumi' ? 0x1e293b : 0xe2e8f0, metalness:.85, roughness:.2 })
+        );
+        blade.position.set(0, -.72, .62); pivot.add(blade);
+      } else if (c.id === 'nobara') {
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .75, 8), new THREE.MeshStandardMaterial({ color:0x78350f }));
+        handle.rotation.x = Math.PI/2; handle.position.set(0, -.72, .3); pivot.add(handle);
+        const hammer = new THREE.Mesh(new THREE.BoxGeometry(.22, .22, .36), new THREE.MeshStandardMaterial({ color:0x475569, metalness:.7 }));
+        hammer.position.set(0, -.72, .64); pivot.add(hammer);
+      } else if (c.weapon === 'cleaver') {
+        const cleaver = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .9), new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:.9 }));
+        cleaver.position.set(0, -.72, .45); pivot.add(cleaver);
+      }
+    }
+    torso.add(pivot);
+    return pivot;
+  }
+  const rightArm = makeArm(true);
+  const leftArm  = makeArm(false);
+
+  // Articulated Legs (고관절 피벗 + 다리 + 부츠)
+  function makeLeg(xOff) {
+    const pivot = new THREE.Group();
+    pivot.position.set(xOff, .94, 0);
+    const legMesh = new THREE.Mesh(new THREE.BoxGeometry(.26, .76, .28), pMat);
+    legMesh.position.y = -.38; legMesh.castShadow = true; pivot.add(legMesh);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(.28, .22, .34), darkMat);
+    boot.position.set(0, -.82, .04); pivot.add(boot);
+    rig.add(pivot);
+    return pivot;
+  }
+  const leftLeg  = makeLeg(-.19);
+  const rightLeg = makeLeg( .19);
+
+  // Yuta's Rika Silhouette behind back
+  let rikaMesh = null;
+  if (c.rika) {
+    rikaMesh = new THREE.Group();
+    const rBody = new THREE.Mesh(new THREE.SphereGeometry(.55, 12, 12), new THREE.MeshBasicMaterial({ color:0x4c1d95, transparent:true, opacity:.42 }));
+    rBody.scale.set(1, 1.4, .8);
+    rikaMesh.add(rBody);
+    const rEye = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 8), new THREE.MeshBasicMaterial({ color:0xf43f5e }));
+    rEye.position.set(0, .25, .42); rikaMesh.add(rEye);
+    rikaMesh.position.set(.6, 2.2, -.9);
+    g.add(rikaMesh);
+  }
+
+  const auraMat = new THREE.MeshBasicMaterial({ color:c.color, transparent:true, opacity:.06, side:THREE.FrontSide });
+  const aura = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 14), auraMat);
+  aura.position.y = 1.35; g.add(aura);
+  const fLight = new THREE.PointLight(c.color, 1.2, 6); fLight.position.y = .2; g.add(fLight);
 
   g.position.set(side===1 ? -7 : 7, 0, 0);
   if (side===2) g.rotation.y = Math.PI;
   scene.add(g);
-  return { group:g, aura, auraMat };
+  return { group:g, torso, leftArm, rightArm, leftLeg, rightLeg, rikaMesh, aura, auraMat };
 }
 
 // ══════════════════════════════════════════════
@@ -1186,6 +1447,16 @@ function activateDomain(caster, opponent, isRemote=false) {
     const shadowPool = new THREE.Mesh(new THREE.CircleGeometry(27, 48), new THREE.MeshBasicMaterial({ color:0x02040a, transparent:true, opacity:.75 }));
     shadowPool.rotation.x = -Math.PI/2; shadowPool.position.y = .06;
     scene.add(shadowPool); domMeshes.push(shadowPool);
+  } else if (charData.domainType === 'yuta') {
+    // 진안상애: 바닥에 꽂힌 무수한 카타나
+    const swMat = new THREE.MeshStandardMaterial({ color:0xe2e8f0, metalness:.8, roughness:.2 });
+    for (let i=0; i<24; i++) {
+      const ang = Math.random()*Math.PI*2, rad = 4 + Math.random()*19;
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(.07, 1.8, .12), swMat);
+      sw.position.set(Math.cos(ang)*rad, .8, Math.sin(ang)*rad);
+      sw.rotation.set((Math.random()-.5)*.35, Math.random()*Math.PI, (Math.random()-.5)*.35);
+      scene.add(sw); domMeshes.push(sw);
+    }
   }
 
   spawnBurst(opponent.pos.clone(), charData.domainColor);
@@ -1239,11 +1510,53 @@ class Player {
     this.isAttacking = false;
     this.dead = false;
     this.ARadius = 25.5;
+    this.walkPhase = 0;
+    this.atkAnim = 0;
     this.cds = { punch:0, ab1:0, ab2:0, main:0, domain:0 };
     const md = buildMesh(cd, side);
-    this.mesh = md.group; this.aura = md.aura; this.auraMat = md.auraMat;
+    this.mesh = md.group; this.torso = md.torso;
+    this.leftArm = md.leftArm; this.rightArm = md.rightArm;
+    this.leftLeg = md.leftLeg; this.rightLeg = md.rightLeg;
+    this.rikaMesh = md.rikaMesh;
+    this.aura = md.aura; this.auraMat = md.auraMat;
   }
   get pos() { return this.mesh.position; }
+
+  animateLimbs(dt, spd) {
+    this.atkAnim = Math.max(0, this.atkAnim - dt * 4);
+    const t = Date.now() * 0.004;
+    if (this.rikaMesh) {
+      this.rikaMesh.position.y = 2.2 + Math.sin(t) * 0.18;
+      this.rikaMesh.rotation.y = Math.sin(t * 0.5) * 0.2;
+    }
+    if (spd > 0.35) {
+      this.walkPhase += dt * Math.min(14, spd * 2.2);
+      const sw = Math.sin(this.walkPhase) * 0.72;
+      this.leftLeg.rotation.x  =  sw;
+      this.rightLeg.rotation.x = -sw;
+      this.leftArm.rotation.x  = -sw * 0.85;
+      this.rightArm.rotation.x =  sw * 0.85;
+    } else {
+      this.leftLeg.rotation.x  *= 0.8;
+      this.rightLeg.rotation.x *= 0.8;
+      this.leftArm.rotation.x  = Math.sin(t) * 0.06;
+      this.rightArm.rotation.x = -Math.sin(t) * 0.06;
+    }
+    if (this.isBlocking) {
+      this.leftArm.rotation.x  = -1.25; this.leftArm.rotation.z  = -0.45;
+      this.rightArm.rotation.x = -1.25; this.rightArm.rotation.z =  0.45;
+    } else {
+      this.leftArm.rotation.z  =  0.12;
+      this.rightArm.rotation.z = -0.12;
+      if (this.atkAnim > 0) {
+        this.rightArm.rotation.x = -1.9 * Math.sin(this.atkAnim * Math.PI);
+        this.torso.rotation.y = 0.4 * Math.sin(this.atkAnim * Math.PI);
+      } else {
+        this.torso.rotation.y *= 0.8;
+      }
+    }
+    this.torso.position.y = 1.38 + Math.sin(t * 1.4) * 0.025;
+  }
 
   update(dt, opp) {
     if (this.dead) return;
@@ -1261,6 +1574,9 @@ class Player {
     const dx = opp.pos.x - this.pos.x, dz = opp.pos.z - this.pos.z;
     this.mesh.rotation.y = Math.atan2(dx, dz);
 
+    const flatSpd = Math.hypot(this.vel.x, this.vel.z);
+    this.animateLimbs(dt, flatSpd);
+
     this.aura.scale.setScalar(1 + .08*Math.sin(Date.now()*.003));
     this.auraMat.opacity = this.isBlocking ? .26 : (.06 + (1 - this.hp/this.maxHP)*.14);
   }
@@ -1273,6 +1589,7 @@ class Player {
     if (type !== 'punch' && this.stunTime > 0) return false;
 
     this.cds[type] = mv.cd;
+    this.atkAnim = 1.0;
     this.isAttacking = true;
     setTimeout(() => { this.isAttacking = false; }, 280);
 
@@ -1349,6 +1666,73 @@ class Player {
         break;
       case 'tomonari':
         showCT(mv.name, 0xff4400); spawnBurst(opp.pos.clone(), 0xff4400); opp.takeDmg(dmg, 0xff4400, false); break;
+
+      case 'rika_slash': // 유타: 리카 부분 현현 거대 참격
+        spawnSlash(opp.pos.clone(), 0xa855f7, 6);
+        this.vel.add(dir.clone().multiplyScalar(5));
+        if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0x9333ea); opp.takeDmg(dmg, 0xa855f7, true); }
+        break;
+      case 'cursed_speech': // 유타: 주언 「움직이지 마」
+        showCT(mv.name, 0xe879f9);
+        spawnRing(this.pos.clone(), 0xe879f9, 26);
+        if (dist < mv.rng) { opp.stunTime = Math.max(opp.stunTime, 1.5); opp.takeDmg(dmg, 0xe879f9, false); }
+        break;
+      case 'pure_love': // 유타: 순애포
+        showCutin(this.cd, mv.name, 0xd946ef); flashScreen(0xd946ef, .45); showCT(mv.name, 0xd946ef);
+        fireProj(this.pos.clone(), dir, 0xd946ef, .7, 10, dmg, this.side, true, 'heavy');
+        break;
+      case 'boogie_woogie': // 토도: 불의유희 (박수 치며 서로 위치 맞바꾸기!)
+        showCT(mv.name, 0xf43f5e);
+        spawnBurst(this.pos.clone(), 0xf43f5e);
+        spawnBurst(opp.pos.clone(), 0xf43f5e);
+        { const tmp = this.pos.clone(); this.pos.copy(opp.pos); opp.pos.copy(tmp); }
+        opp.stunTime = Math.max(opp.stunTime, 0.7);
+        opp.takeDmg(dmg, 0xf43f5e, false);
+        break;
+      case 'ratio': // 나나미: 십획주법 7:3 약점 타격
+        showCT(mv.name, 0xfbbf24);
+        this.vel.add(dir.clone().multiplyScalar(6));
+        if (dist < mv.rng) { spawnSlash(opp.pos.clone(), 0xfbbf24, 5); opp.takeDmg(dmg, 0xfbbf24, false); }
+        break;
+      case 'collapse': // 나나미: 와락와락 지면 붕괴
+        spawnRing(this.pos.clone(), 0xb45309, 24);
+        spawnBurst(this.pos.clone(), 0xd97706);
+        if (dist < mv.rng) opp.takeDmg(dmg, 0xd97706, true);
+        break;
+      case 'overtime': // 나나미: 시간외 노동 극점
+        showCutin(this.cd, mv.name, 0xfbbf24); flashScreen(0xf59e0b, .35); showCT(mv.name, 0xfbbf24);
+        this.vel.add(dir.clone().multiplyScalar(7));
+        if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0xfbbf24); opp.takeDmg(dmg, 0xfbbf24, false); }
+        break;
+      case 'curses': // 게토: 주령 4발 연사
+        for (let k=0; k<4; k++) {
+          const ang = dir.clone().applyAxisAngle(new THREE.Vector3(0,1,0), (k-1.5)*0.14);
+          setTimeout(() => { if (!this.dead) fireProj(this.pos.clone(), ang, 0x312e81, .26, 9, dmg/3.2, this.side, false, 'normal'); }, k*80);
+        }
+        break;
+      case 'squid': // 게토: 주령 군체 광역
+        spawnBurst(opp.pos.clone(), 0x4c1d95); showCT(mv.name, 0x6d28d9);
+        if (dist < mv.rng) opp.takeDmg(dmg, 0x6d28d9, true);
+        break;
+      case 'uzumaki': // 게토: 극의 번 소용돌이
+        showCutin(this.cd, mv.name, 0x7c3aed); flashScreen(0x4c1d95, .42); showCT(mv.name, 0x7c3aed);
+        fireProj(this.pos.clone(), dir, 0x581c87, .72, 8.5, dmg, this.side, true, 'heavy');
+        break;
+      case 'transfigure': // 마히토: 무위전변
+        this.vel.add(dir.clone().multiplyScalar(6.5));
+        if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0x38bdf8); opp.takeDmg(dmg, 0x38bdf8, false); }
+        break;
+      case 'polymorph': // 마히토: 다중혼 이성체
+        for (let k=-1; k<=1; k++) {
+          const ang = dir.clone().applyAxisAngle(new THREE.Vector3(0,1,0), k*0.2);
+          fireProj(this.pos.clone(), ang, 0x6366f1, .28, 9.5, dmg/2.5, this.side, false, 'normal');
+        }
+        break;
+      case 'true_form': // 마히토: 변살즉령체 각성 일격
+        showCutin(this.cd, mv.name, 0x38bdf8); flashScreen(0x0f172a, .4); showCT(mv.name, 0x38bdf8);
+        spawnRing(this.pos.clone(), 0x38bdf8, 22);
+        if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0x1e293b); opp.takeDmg(dmg, 0x38bdf8, false); }
+        break;
     }
     return true;
   }
@@ -1718,10 +2102,13 @@ function animate() {
   if (gameRunning && p && a) {
     // ── Guest Mode (부드러운 보간 + 발사체 렌더링) ──
     if (gameMode === 'online' && netRole === 'guest') {
+      const pPrev = p.pos.clone(), aPrev = a.pos.clone();
       if (p.netTarget) p.pos.lerp(p.netTarget, 0.35);
       if (typeof p.netRy === 'number') p.mesh.rotation.y = p.netRy;
       if (a.netTarget) a.pos.lerp(a.netTarget, 0.35);
       if (typeof a.netRy === 'number') a.mesh.rotation.y = a.netRy;
+      p.animateLimbs(dt, p.pos.distanceTo(pPrev) / Math.max(dt, 0.001));
+      a.animateLimbs(dt, a.pos.distanceTo(aPrev) / Math.max(dt, 0.001));
 
       if (domActive) domTimer -= dt;
       for (const k in a.cds) a.cds[k] = Math.max(0, a.cds[k] - dt);
@@ -1887,8 +2274,15 @@ document.getElementById('w-retry').addEventListener('click', () => {
 });
 
 // ══════════════════════════════════════════════
-// BUG REPORT SYSTEM
+// BUG REPORT SYSTEM (개발자 실시간 수신 지원)
 // ══════════════════════════════════════════════
+// ▼ 개발자 수신 설정: 아래에 본인의 Discord 웹훅 URL 또는 Formspree URL을 넣으면
+//   배포된 사이트에서 모든 유저가 제보한 버그가 개발자에게 실시간으로 도착합니다!
+const DEV_BUG_WEBHOOK = ''; // 예: 'https://discord.com/api/webhooks/...' 또는 'https://formspree.io/f/...'
+const DEV_BUG_EMAIL   = ''; // 예: 'developer@gmail.com' (웹훅이 없을 때 메일 앱으로 전송)
+const WH_KEY = 'jjk_3d_dev_webhook_v1';
+function getActiveWebhook() { return DEV_BUG_WEBHOOK || localStorage.getItem(WH_KEY) || ''; }
+
 const BUG_KEY = 'jjk_3d_bug_reports_v1';
 
 function loadBugs() {
@@ -1906,7 +2300,7 @@ function renderBugList() {
     <div class="bug-item">
       <div class="bug-item-top">
         <span>[${b.cat}] ${b.user}</span>
-        <span>${b.time} · ✅ 접수됨</span>
+        <span>${b.time} · ${b.sentToDev ? '📡 개발자 전송됨' : '💾 로컬 저장'}</span>
       </div>
       <div style="font-weight:bold;color:#fff;margin-bottom:2px;">${b.title.replace(/</g,'&lt;')}</div>
       <div style="color:#cbd5e1;white-space:pre-wrap;">${b.desc.replace(/</g,'&lt;')}</div>
@@ -1926,27 +2320,64 @@ document.getElementById('bug-modal').onclick = e => {
   if (e.target.id === 'bug-modal') document.getElementById('bug-modal').classList.remove('open');
 };
 
-document.getElementById('bug-submit-btn').onclick = () => {
+document.getElementById('bug-submit-btn').onclick = async () => {
   const cat   = document.getElementById('bug-cat').value;
   const title = document.getElementById('bug-title').value.trim();
   const desc  = document.getElementById('bug-desc').value.trim();
   const st    = document.getElementById('bug-status');
+  const btn   = document.getElementById('bug-submit-btn');
   if (!title || !desc) {
     st.style.color = '#f87171';
     st.textContent = '제목과 내용을 모두 입력해주세요.';
     return;
   }
+
+  const userName = currentUser ? currentUser.username : '게스트';
+  const nowStr   = new Date().toLocaleString('ko-KR');
+  let sentToDev  = false;
+
+  const activeWH = getActiveWebhook();
+  if (activeWH) {
+    btn.disabled = true;
+    st.style.color = '#38bdf8';
+    st.textContent = '📡 개발자에게 전송 중...';
+    try {
+      const isDiscord = activeWH.includes('discord.com/api/webhooks');
+      const payload = isDiscord
+        ? {
+            content: `🐛 **[주술회전 3D 버그 제보]**\n**유저:** ${userName} | **모드:** ${gameMode}\n**분류:** ${cat}\n**제목:** ${title}\n**내용:**\n${desc}\n**시간:** ${nowStr}`
+          }
+        : { user: userName, mode: gameMode, category: cat, title, description: desc, time: nowStr };
+
+      const res = await fetch(activeWH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) sentToDev = true;
+    } catch {}
+    btn.disabled = false;
+  } else if (DEV_BUG_EMAIL) {
+    const mailSub  = encodeURIComponent(`[주술회전 3D 버그] ${cat} - ${title}`);
+    const mailBody = encodeURIComponent(`유저: ${userName}\n모드: ${gameMode}\n시간: ${nowStr}\n\n내용:\n${desc}`);
+    window.open(`mailto:${DEV_BUG_EMAIL}?subject=${mailSub}&body=${mailBody}`, '_blank');
+    sentToDev = true;
+  }
+
   const bugs = loadBugs();
-  bugs.unshift({
-    cat, title, desc,
-    user: currentUser ? currentUser.username : '게스트',
-    time: new Date().toLocaleString('ko-KR')
-  });
+  bugs.unshift({ cat, title, desc, user: userName, time: nowStr, sentToDev });
   localStorage.setItem(BUG_KEY, JSON.stringify(bugs.slice(0, 30)));
+
   document.getElementById('bug-title').value = '';
   document.getElementById('bug-desc').value = '';
-  st.style.color = '#4ade80';
-  st.textContent = '✅ 문의가 정상 접수되었습니다!';
+
+  if (sentToDev) {
+    st.style.color = '#4ade80';
+    st.textContent = '📡 개발자에게 버그 제보가 실시간 전송되었습니다!';
+  } else {
+    st.style.color = '#fde047';
+    st.textContent = '💾 내 브라우저에 저장됨 (개발자 웹훅 미설정 — "내용 복사"로 전달 가능)';
+  }
   renderBugList();
 };
 
@@ -1964,6 +2395,71 @@ document.getElementById('bug-copy-btn').onclick = async () => {
     st.style.color = '#fde047';
     st.textContent = '복사 권한이 없어 직접 드래그해 복사해주세요.';
   }
+};
+
+// ══════════════════════════════════════════════
+// ADMIN PANEL (운영자 '우상' 전용)
+// ══════════════════════════════════════════════
+function renderAdminPanel() {
+  if (!isAdmin()) return;
+  document.getElementById('adm-webhook-in').value = getActiveWebhook();
+  const bugs = loadBugs();
+  const abList = document.getElementById('adm-bug-list');
+  abList.innerHTML = bugs.length ? bugs.map(b => `
+    <div class="bug-item" style="margin:0;">
+      <div class="bug-item-top"><span>[${b.cat}] ${b.user}</span><span>${b.time}</span></div>
+      <div style="font-weight:bold;color:#fff;">${b.title.replace(/</g,'&lt;')}</div>
+      <div style="color:#cbd5e1;">${b.desc.replace(/</g,'&lt;')}</div>
+    </div>
+  `).join('') : '<div style="font-size:11px;color:#64748b;">접수된 버그 제보가 없습니다.</div>';
+
+  const users = loadAllUsers();
+  const names = Object.keys(users);
+  document.getElementById('adm-user-list').innerHTML = names.length
+    ? names.map(n => `• <b>${n}</b> (${users[n].wins}승 ${users[n].losses}패 / 🪙 ${(users[n].coins||0).toLocaleString()} 코인)`).join('<br>')
+    : '가입된 유저가 없습니다.';
+}
+
+document.getElementById('open-admin-btn').onclick = () => {
+  if (!isAdmin()) return;
+  document.getElementById('adm-msg').textContent = '';
+  renderAdminPanel();
+  document.getElementById('admin-modal').classList.add('open');
+};
+document.getElementById('close-admin-btn').onclick = () => document.getElementById('admin-modal').classList.remove('open');
+document.getElementById('admin-modal').onclick = e => { if (e.target.id === 'admin-modal') document.getElementById('admin-modal').classList.remove('open'); };
+
+document.getElementById('adm-coin-1k').onclick = () => {
+  if (!isAdmin()) return;
+  currentUser.data.coins = (currentUser.data.coins || 0) + 1000;
+  saveCurrentUser(); refreshLobbyUI(); renderAdminPanel();
+  document.getElementById('adm-msg').textContent = '✅ +1,000 코인이 지급되었습니다!';
+};
+document.getElementById('adm-coin-10k').onclick = () => {
+  if (!isAdmin()) return;
+  currentUser.data.coins = (currentUser.data.coins || 0) + 10000;
+  saveCurrentUser(); refreshLobbyUI(); renderAdminPanel();
+  document.getElementById('adm-msg').textContent = '✅ +10,000 코인이 지급되었습니다!';
+};
+function adminLevelUpAll(delta) {
+  if (!isAdmin()) return;
+  CHARS.forEach(c => { const p = getCharProg(c.id); p.lv += delta; });
+  saveCurrentUser(); refreshLobbyUI(); renderAdminPanel();
+  document.getElementById('adm-msg').textContent = `✅ 모든 캐릭터가 +${delta} 레벨업 되었습니다!`;
+}
+document.getElementById('adm-lv-1').onclick = () => adminLevelUpAll(1);
+document.getElementById('adm-lv-5').onclick = () => adminLevelUpAll(5);
+document.getElementById('adm-save-wh').onclick = () => {
+  if (!isAdmin()) return;
+  const val = document.getElementById('adm-webhook-in').value.trim();
+  localStorage.setItem(WH_KEY, val);
+  document.getElementById('adm-msg').textContent = val ? '✅ 웹훅 URL이 저장되었습니다!' : '✅ 웹훅 URL이 초기화되었습니다.';
+};
+document.getElementById('adm-clear-bugs').onclick = () => {
+  if (!isAdmin()) return;
+  localStorage.removeItem(BUG_KEY);
+  renderAdminPanel();
+  document.getElementById('adm-msg').textContent = '🗑️ 버그 제보 목록을 모두 삭제했습니다.';
 };
 
 // Auto-login last user after all globals & listeners are initialized
