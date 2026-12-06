@@ -190,8 +190,8 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 
 .char-grid { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 .c-card {
-  width:96px; padding:8px 6px 9px; text-align:center;
-  border:2px solid rgba(255,255,255,.18); border-radius:12px; cursor:pointer;
+  width:84px; padding:6px 5px 8px; text-align:center;
+  border:2px solid rgba(255,255,255,.18); border-radius:11px; cursor:pointer;
   transition:all .2s; background:rgba(0,0,0,.35); position:relative;
 }
 .c-card:hover,.c-card.sel {
@@ -206,9 +206,9 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   font-size:9px; font-weight:900; padding:1px 5px; border-radius:6px; z-index:2;
 }
 .c-img-wrap {
-  width:78px; height:88px; margin:0 auto 6px; border-radius:8px;
+  width:68px; height:74px; margin:0 auto 5px; border-radius:8px;
   overflow:hidden; background:#140e24; border:1px solid rgba(255,255,255,.15);
-  display:flex; align-items:center; justify-content:center; font-size:32px;
+  display:flex; align-items:center; justify-content:center; font-size:28px;
 }
 .c-img-wrap img { width:100%; height:100%; object-fit:cover; object-position:top center; display:block; }
 .c-name  { font-size:11px; color:#fff; font-weight:900; margin:2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -742,6 +742,71 @@ const CHARS = [
       domain: { name:'영역전개 「자폐원돈과(自閉円頓裹)」', dmg:49, rng:999, cd:45, col:0x1e1b4b, type:'domain' },
     }
   },
+  {
+    id:'luffy', name:'몽키 D. 루피', emoji:'🏴‍☠️', img:'./images/luffy.png',
+    color:0xef4444, skin:0xf5c6a5, hair:0x111111, cloth:0xdc2626, pants:0x1d4ed8, strawhat:true, scar:true,
+    domainName:'기어 5 「태양의 신 니카」', domainColor:0xf8fafc, domainType:'luffy',
+    stats:{ spd:1.15, hp:112, atk:1.1 },
+    mv:{
+      punch:  { name:'고무고무 불릿',          dmg:8,  rng:3.4, cd:0.32, col:0xf87171, type:'melee' },
+      ab1:    { name:'고무고무 피스톨',        dmg:15, rng:6.0, cd:2.1,  col:0xef4444, type:'keiteiken' },
+      ab2:    { name:'고무고무 개틀링',        dmg:21, rng:5.0, cd:3.8,  col:0xfbbf24, type:'aoe_kick' },
+      main:   { name:'기어5·바즈랑 건',        dmg:35, rng:6.5, cd:7.5,  col:0xffffff, type:'overtime' },
+      domain: { name:'기어 5 「태양의 신 니카」', dmg:48, rng:999, cd:45, col:0xf8fafc, type:'domain' },
+    }
+  },
+  {
+    id:'naruto', name:'우즈마키 나루토', emoji:'🍥', img:'./images/naruto.png',
+    color:0xf97316, skin:0xffddbb, hair:0xfacc15, cloth:0xf97316, pants:0x1e293b, headband:true,
+    domainName:'구미호 「바리온 모드」', domainColor:0xea580c, domainType:'naruto',
+    stats:{ spd:1.16, hp:106, atk:1.1 },
+    mv:{
+      punch:  { name:'선법 체술',              dmg:7,  rng:2.8, cd:0.32, col:0xfb923c, type:'melee' },
+      ab1:    { name:'나선환 (螺旋丸)',        dmg:15, rng:5.0, cd:2.2,  col:0x38bdf8, type:'ratio' },
+      ab2:    { name:'다중 그림자 분신술',     dmg:20, rng:6.0, cd:3.9,  col:0xfacc15, type:'collapse' },
+      main:   { name:'선법·풍둔 나선수리검',   dmg:35, rng:11,  cd:7.6,  col:0x7dd3fc, type:'murasaki' },
+      domain: { name:'구미호 「바리온 모드」', dmg:49, rng:999, cd:45,   col:0xea580c, type:'domain' },
+    }
+  },
+  {
+    id:'tanjiro', name:'카마도 탄지로', emoji:'🌊', img:'./images/tanjiro.png',
+    color:0x10b981, skin:0xffddcc, hair:0x450a0a, cloth:0x10b981, pants:0x0f172a, weapon:'katana', scar:true,
+    domainName:'내비치는 세계·일륜 결계', domainColor:0xf97316, domainType:'tanjiro',
+    stats:{ spd:1.12, hp:104, atk:1.1 },
+    mv:{
+      punch:  { name:'일륜도 베기',            dmg:8,  rng:3.2, cd:0.33, col:0x38bdf8, type:'melee' },
+      ab1:    { name:'물의 호흡·수면베기',     dmg:14, rng:5.2, cd:2.2,  col:0x0ea5e9, type:'rika_slash' },
+      ab2:    { name:'히노카미 카구라·원무',   dmg:21, rng:5.5, cd:3.8,  col:0xf97316, type:'hachi' },
+      main:   { name:'히노카미 카구라·벽라의 천', dmg:34, rng:9.5, cd:7.5, col:0xef4444, type:'fuga' },
+      domain: { name:'내비치는 세계·일륜 결계', dmg:47, rng:999, cd:45,  col:0xf97316, type:'domain' },
+    }
+  },
+  {
+    id:'goku', name:'손오공 (초사이어인)', emoji:'⚡', img:'./images/goku.png',
+    color:0xfacc15, skin:0xffd5b0, hair:0xfef08a, cloth:0xf97316, pants:0xf97316, gi:true,
+    domainName:'무의식의 극의 (身勝手の極意)', domainColor:0x93c5fd, domainType:'goku',
+    stats:{ spd:1.18, hp:110, atk:1.14 },
+    mv:{
+      punch:  { name:'초사이어인 연타',        dmg:8,  rng:3.0, cd:0.3,  col:0xfef08a, type:'melee' },
+      ab1:    { name:'기공파 4연사',           dmg:14, rng:10,  cd:2.2,  col:0xfacc15, type:'curses' },
+      ab2:    { name:'순간이동 어택',          dmg:16, rng:18,  cd:3.6,  col:0x60a5fa, type:'instant_tp' },
+      main:   { name:'에네르기파 (카메하메하)', dmg:36, rng:13,  cd:8.0,  col:0x38bdf8, type:'pure_love' },
+      domain: { name:'무의식의 극의 (身勝手の極意)', dmg:50, rng:999, cd:45, col:0x93c5fd, type:'domain' },
+    }
+  },
+  {
+    id:'levi', name:'리바이 아커만', emoji:'🗡️', img:'./images/levi.png',
+    color:0x22c55e, skin:0xffeedd, hair:0x111827, cloth:0x15803d, pants:0xf1f5f9, weapon:'dual_blade',
+    domainName:'조사병단·섬멸 영역', domainColor:0x16a34a, domainType:'levi',
+    stats:{ spd:1.22, hp:98, atk:1.12 },
+    mv:{
+      punch:  { name:'쌍검 참격',              dmg:8,  rng:3.2, cd:0.28, col:0xe2e8f0, type:'melee' },
+      ab1:    { name:'입체기동 앵커 돌진',     dmg:15, rng:6.5, cd:2.0,  col:0x4ade80, type:'transfigure' },
+      ab2:    { name:'뇌창 (雷槍) 발사',       dmg:21, rng:10,  cd:3.9,  col:0xfbbf24, type:'aka' },
+      main:   { name:'인류 최강·회전 참격',    dmg:34, rng:6.0, cd:7.2,  col:0x22c55e, type:'mahoraga' },
+      domain: { name:'조사병단·섬멸 영역',     dmg:47, rng:999, cd:45,   col:0x16a34a, type:'domain' },
+    }
+  },
 ];
 
 // ══════════════════════════════════════════════
@@ -1235,6 +1300,10 @@ function buildMesh(c, side) {
     const sash = new THREE.Mesh(new THREE.BoxGeometry(.76, .22, .46), new THREE.MeshStandardMaterial({ color:0xd97706 }));
     sash.rotation.z = .42; sash.position.y = .05; torso.add(sash);
   }
+  if (c.gi) { // 손오공 파란 무술 띠
+    const obi = new THREE.Mesh(new THREE.BoxGeometry(.75, .15, .45), new THREE.MeshStandardMaterial({ color:0x1d4ed8 }));
+    obi.position.y = -.35; torso.add(obi);
+  }
 
   // Head Group
   const headGrp = new THREE.Group();
@@ -1247,14 +1316,30 @@ function buildMesh(c, side) {
   // Hair Base + 3D Spikes / Long Hair
   const hairCap = new THREE.Mesh(new THREE.BoxGeometry(.56, .24, .56), hMat);
   hairCap.position.y = .22; headGrp.add(hairCap);
-  if (c.id === 'gojo' || c.id === 'megumi' || c.id === 'itadori' || c.id === 'sukuna') {
-    for (let i=0; i<7; i++) {
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, .34, 5), hMat);
-      const ang = (i/7)*Math.PI*2;
+  if (c.id === 'gojo' || c.id === 'megumi' || c.id === 'itadori' || c.id === 'sukuna' || c.id === 'naruto' || c.id === 'goku') {
+    const spikeCount = (c.id === 'goku') ? 9 : 7;
+    const spikeLen   = (c.id === 'goku') ? .48 : .34;
+    for (let i=0; i<spikeCount; i++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, spikeLen, 5), hMat);
+      const ang = (i/spikeCount)*Math.PI*2;
       sp.position.set(Math.cos(ang)*.16, .34, Math.sin(ang)*.16);
       sp.rotation.set(Math.sin(ang)*.45, 0, -Math.cos(ang)*.45);
       headGrp.add(sp);
     }
+  }
+  if (c.strawhat) { // 루피 밀짚모자
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(.52, .54, .05, 20), new THREE.MeshStandardMaterial({ color:0xfde047 }));
+    brim.position.y = .27; headGrp.add(brim);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(.28, .3, .2, 16), new THREE.MeshStandardMaterial({ color:0xfacc15 }));
+    crown.position.y = .37; headGrp.add(crown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.305, .305, .06, 16), new THREE.MeshStandardMaterial({ color:0xdc2626 }));
+    band.position.y = .31; headGrp.add(band);
+  }
+  if (c.headband) { // 나루토 나뭇잎 마을 서클릿
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(.55, .12, .55), new THREE.MeshStandardMaterial({ color:0x1e3a8a }));
+    hb.position.y = .15; headGrp.add(hb);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(.28, .09, .04), new THREE.MeshStandardMaterial({ color:0xcbd5e1, metalness:.8 }));
+    plate.position.set(0, .15, .28); headGrp.add(plate);
   } else if (c.id === 'getou' || c.id === 'mahito') {
     const backHair = new THREE.Mesh(new THREE.BoxGeometry(.54, .65, .2), hMat);
     backHair.position.set(0, -.08, -.22); headGrp.add(backHair);
@@ -1302,13 +1387,13 @@ function buildMesh(c, side) {
     const hand = new THREE.Mesh(new THREE.BoxGeometry(.2, .18, .2), sMat);
     hand.position.y = -.7; pivot.add(hand);
 
-    if (isRight) {
-      if (c.weapon === 'katana' || c.id === 'megumi') {
+    if (isRight || c.weapon === 'dual_blade') {
+      if (c.weapon === 'katana' || c.weapon === 'dual_blade' || c.id === 'megumi') {
         const blade = new THREE.Mesh(
-          new THREE.BoxGeometry(.05, .08, 1.35),
+          new THREE.BoxGeometry(.05, .08, c.weapon==='dual_blade' ? 1.15 : 1.35),
           new THREE.MeshStandardMaterial({ color:c.id==='megumi' ? 0x1e293b : 0xe2e8f0, metalness:.85, roughness:.2 })
         );
-        blade.position.set(0, -.72, .62); pivot.add(blade);
+        blade.position.set(0, -.72, .6); pivot.add(blade);
       } else if (c.id === 'nobara') {
         const handle = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .75, 8), new THREE.MeshStandardMaterial({ color:0x78350f }));
         handle.rotation.x = Math.PI/2; handle.position.set(0, -.72, .3); pivot.add(handle);
@@ -1778,6 +1863,14 @@ class Player {
         showCutin(this.cd, mv.name, 0x38bdf8); flashScreen(0x0f172a, .4); showCT(mv.name, 0x38bdf8);
         spawnRing(this.pos.clone(), 0x38bdf8, 22);
         if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0x1e293b); opp.takeDmg(dmg, 0x38bdf8, false); }
+        break;
+      case 'instant_tp': // 손오공: 순간이동 어택
+        showCT(mv.name, 0x60a5fa);
+        spawnBurst(this.pos.clone(), 0x60a5fa);
+        this.pos.copy(opp.pos).add(dir.clone().multiplyScalar(-2.0));
+        spawnBurst(this.pos.clone(), 0xfacc15);
+        opp.stunTime = Math.max(opp.stunTime, 0.7);
+        opp.takeDmg(dmg, 0xfacc15, false);
         break;
     }
     return true;
