@@ -296,6 +296,44 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   width:0; height:5px; background:#bb33ff; border-radius:3px;
   box-shadow:0 0 10px #aa00ff; opacity:0; transition:opacity .3s; z-index:16;
 }
+#minimap {
+  position:fixed; bottom:18px; right:20px; width:116px; height:116px;
+  border-radius:50%; background:rgba(15,23,42,.72);
+  border:2px solid rgba(56,189,248,.65); box-shadow:0 0 16px rgba(0,0,0,.6);
+  z-index:18; pointer-events:none;
+}
+
+/* ── 4번 기술 시네마틱 애니메이션 오버레이 ── */
+#ult-cinema {
+  position:fixed; inset:0; z-index:45; pointer-events:none;
+  display:none; align-items:center; justify-content:center; overflow:hidden;
+  background:rgba(0,0,0,.78);
+}
+#ult-cinema.play { display:flex; animation:ultFade 1.5s ease-out forwards; }
+@keyframes ultFade { 0%{opacity:0} 12%{opacity:1} 82%{opacity:1} 100%{opacity:0} }
+.ult-lines {
+  position:absolute; width:220vmax; height:220vmax;
+  background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.16) 0deg 2deg, transparent 2deg 9deg);
+  animation:spinLines 1.6s linear infinite;
+}
+@keyframes spinLines { from{transform:rotate(0deg)} to{transform:rotate(45deg)} }
+.ult-bar-top, .ult-bar-bot {
+  position:absolute; left:0; width:100%; height:14vh; background:#000; z-index:2;
+}
+.ult-bar-top { top:0; } .ult-bar-bot { bottom:0; }
+.ult-content {
+  position:relative; z-index:3; display:flex; align-items:center; gap:28px;
+  transform:scale(0.85); animation:ultZoom 1.4s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes ultZoom { 0%{transform:scale(.6) translateX(-80px)} 35%{transform:scale(1.06) translateX(0)} 100%{transform:scale(1.12) translateX(20px)} }
+#ult-img {
+  width:210px; height:250px; object-fit:cover; object-position:top center;
+  border-radius:14px; border:4px solid #fff; box-shadow:0 0 50px currentColor;
+}
+.ult-txt { display:flex; flex-direction:column; gap:8px; text-align:left; }
+#ult-tag { font-size:20px; font-weight:900; letter-spacing:6px; color:#fde047; text-shadow:0 0 16px #000; }
+#ult-name { font-size:46px; font-weight:900; color:#fff; letter-spacing:3px; text-shadow:0 0 30px currentColor, 3px 3px 0 #000; }
+#ult-quote { font-size:15px; color:rgba(255,255,255,.88); letter-spacing:2px; }
 
 /* ── Bug Report Modal ── */
 .top-actions { display:flex; align-items:center; gap:8px; }
@@ -594,6 +632,20 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 </div>
 
 <div id="domain-timer-bar"></div>
+<canvas id="minimap" width="116" height="116"></canvas>
+<div id="ult-cinema">
+  <div class="ult-lines"></div>
+  <div class="ult-bar-top"></div>
+  <div class="ult-content" id="ult-content">
+    <img id="ult-img" src="" alt="">
+    <div class="ult-txt">
+      <div id="ult-tag"></div>
+      <div id="ult-name"></div>
+      <div id="ult-quote"></div>
+    </div>
+  </div>
+  <div class="ult-bar-bot"></div>
+</div>
 <div id="block-ind">🛡️ 방어중</div>
 <div id="announce"><div id="ann-text"></div><div id="ann-sub"></div></div>
 <div id="domain-overlay"></div>
@@ -743,68 +795,198 @@ const CHARS = [
     }
   },
   {
-    id:'luffy', name:'몽키 D. 루피', emoji:'🏴‍☠️', img:'./images/luffy.png',
+    id:'luffy', name:'몽키 D. 루피', emoji:'🏴‍☠️', img:'./images/luffy.png', universe:'other',
     color:0xef4444, skin:0xf5c6a5, hair:0x111111, cloth:0xdc2626, pants:0x1d4ed8, strawhat:true, scar:true,
-    domainName:'기어 5 「태양의 신 니카」', domainColor:0xf8fafc, domainType:'luffy',
+    domainName:'기어 5 「최고 지점·니카」', domainColor:0xf8fafc, domainType:'luffy', ultQuote:'"아하하하! 이게 내 최고 지점이다!"',
     stats:{ spd:1.15, hp:112, atk:1.1 },
     mv:{
       punch:  { name:'고무고무 불릿',          dmg:8,  rng:3.4, cd:0.32, col:0xf87171, type:'melee' },
       ab1:    { name:'고무고무 피스톨',        dmg:15, rng:6.0, cd:2.1,  col:0xef4444, type:'keiteiken' },
       ab2:    { name:'고무고무 개틀링',        dmg:21, rng:5.0, cd:3.8,  col:0xfbbf24, type:'aoe_kick' },
       main:   { name:'기어5·바즈랑 건',        dmg:35, rng:6.5, cd:7.5,  col:0xffffff, type:'overtime' },
-      domain: { name:'기어 5 「태양의 신 니카」', dmg:48, rng:999, cd:45, col:0xf8fafc, type:'domain' },
+      domain: { name:'기어 5 「최고 지점·니카」', dmg:48, rng:999, cd:40, col:0xf8fafc, type:'ult_nika' },
     }
   },
   {
-    id:'naruto', name:'우즈마키 나루토', emoji:'🍥', img:'./images/naruto.png',
+    id:'naruto', name:'우즈마키 나루토', emoji:'🍥', img:'./images/naruto.png', universe:'other',
     color:0xf97316, skin:0xffddbb, hair:0xfacc15, cloth:0xf97316, pants:0x1e293b, headband:true,
-    domainName:'구미호 「바리온 모드」', domainColor:0xea580c, domainType:'naruto',
+    domainName:'구미호 「바리온 모드」', domainColor:0xea580c, domainType:'naruto', ultQuote:'"생명이 다할 때까지... 포기하지 않는 게 내 인법이다!"',
     stats:{ spd:1.16, hp:106, atk:1.1 },
     mv:{
       punch:  { name:'선법 체술',              dmg:7,  rng:2.8, cd:0.32, col:0xfb923c, type:'melee' },
       ab1:    { name:'나선환 (螺旋丸)',        dmg:15, rng:5.0, cd:2.2,  col:0x38bdf8, type:'ratio' },
       ab2:    { name:'다중 그림자 분신술',     dmg:20, rng:6.0, cd:3.9,  col:0xfacc15, type:'collapse' },
-      main:   { name:'선법·풍둔 나선수리검',   dmg:35, rng:11,  cd:7.6,  col:0x7dd3fc, type:'murasaki' },
-      domain: { name:'구미호 「바리온 모드」', dmg:49, rng:999, cd:45,   col:0xea580c, type:'domain' },
+      main:   { name:'선법·풍둔 나선수리검',   dmg:35, rng:12,  cd:7.6,  col:0x7dd3fc, type:'shuriken' },
+      domain: { name:'구미호 「바리온 모드」', dmg:49, rng:999, cd:40,   col:0xea580c, type:'ult_awake' },
     }
   },
   {
-    id:'tanjiro', name:'카마도 탄지로', emoji:'🌊', img:'./images/tanjiro.png',
+    id:'tanjiro', name:'카마도 탄지로', emoji:'🌊', img:'./images/tanjiro.png', universe:'other',
     color:0x10b981, skin:0xffddcc, hair:0x450a0a, cloth:0x10b981, pants:0x0f172a, weapon:'katana', scar:true,
-    domainName:'내비치는 세계·일륜 결계', domainColor:0xf97316, domainType:'tanjiro',
+    domainName:'히노카미 카구라 「제13형」', domainColor:0xf97316, domainType:'tanjiro', ultQuote:'"이어라... 히노카미 카구라, 제13형!"',
     stats:{ spd:1.12, hp:104, atk:1.1 },
     mv:{
       punch:  { name:'일륜도 베기',            dmg:8,  rng:3.2, cd:0.33, col:0x38bdf8, type:'melee' },
       ab1:    { name:'물의 호흡·수면베기',     dmg:14, rng:5.2, cd:2.2,  col:0x0ea5e9, type:'rika_slash' },
       ab2:    { name:'히노카미 카구라·원무',   dmg:21, rng:5.5, cd:3.8,  col:0xf97316, type:'hachi' },
       main:   { name:'히노카미 카구라·벽라의 천', dmg:34, rng:9.5, cd:7.5, col:0xef4444, type:'fuga' },
-      domain: { name:'내비치는 세계·일륜 결계', dmg:47, rng:999, cd:45,  col:0xf97316, type:'domain' },
+      domain: { name:'히노카미 카구라 「제13형」', dmg:47, rng:999, cd:40, col:0xf97316, type:'ult_awake' },
     }
   },
   {
-    id:'goku', name:'손오공 (초사이어인)', emoji:'⚡', img:'./images/goku.png',
+    id:'goku', name:'손오공 (초사이어인)', emoji:'⚡', img:'./images/goku.png', universe:'other',
     color:0xfacc15, skin:0xffd5b0, hair:0xfef08a, cloth:0xf97316, pants:0xf97316, gi:true,
-    domainName:'무의식의 극의 (身勝手の極意)', domainColor:0x93c5fd, domainType:'goku',
+    domainName:'무의식의 극의 (身勝手の極意)', domainColor:0x93c5fd, domainType:'goku', ultQuote:'"몸이 제멋대로 움직여... 이게 무의식의 극의!"',
     stats:{ spd:1.18, hp:110, atk:1.14 },
     mv:{
       punch:  { name:'초사이어인 연타',        dmg:8,  rng:3.0, cd:0.3,  col:0xfef08a, type:'melee' },
       ab1:    { name:'기공파 4연사',           dmg:14, rng:10,  cd:2.2,  col:0xfacc15, type:'curses' },
       ab2:    { name:'순간이동 어택',          dmg:16, rng:18,  cd:3.6,  col:0x60a5fa, type:'instant_tp' },
       main:   { name:'에네르기파 (카메하메하)', dmg:36, rng:13,  cd:8.0,  col:0x38bdf8, type:'pure_love' },
-      domain: { name:'무의식의 극의 (身勝手の極意)', dmg:50, rng:999, cd:45, col:0x93c5fd, type:'domain' },
+      domain: { name:'무의식의 극의 (身勝手の極意)', dmg:50, rng:999, cd:40, col:0x93c5fd, type:'ult_ui' },
     }
   },
   {
-    id:'levi', name:'리바이 아커만', emoji:'🗡️', img:'./images/levi.png',
+    id:'levi', name:'리바이 아커만', emoji:'🗡️', img:'./images/levi.png', universe:'other',
     color:0x22c55e, skin:0xffeedd, hair:0x111827, cloth:0x15803d, pants:0xf1f5f9, weapon:'dual_blade',
-    domainName:'조사병단·섬멸 영역', domainColor:0x16a34a, domainType:'levi',
+    domainName:'인류 최강 「섬멸 회전참격」', domainColor:0x16a34a, domainType:'levi', ultQuote:'"후회가 남지 않는 쪽을 선택해라."',
     stats:{ spd:1.22, hp:98, atk:1.12 },
     mv:{
       punch:  { name:'쌍검 참격',              dmg:8,  rng:3.2, cd:0.28, col:0xe2e8f0, type:'melee' },
       ab1:    { name:'입체기동 앵커 돌진',     dmg:15, rng:6.5, cd:2.0,  col:0x4ade80, type:'transfigure' },
       ab2:    { name:'뇌창 (雷槍) 발사',       dmg:21, rng:10,  cd:3.9,  col:0xfbbf24, type:'aka' },
       main:   { name:'인류 최강·회전 참격',    dmg:34, rng:6.0, cd:7.2,  col:0x22c55e, type:'mahoraga' },
-      domain: { name:'조사병단·섬멸 영역',     dmg:47, rng:999, cd:45,   col:0x16a34a, type:'domain' },
+      domain: { name:'인류 최강 「섬멸 회전참격」', dmg:47, rng:999, cd:40, col:0x16a34a, type:'ult_awake' },
+    }
+  },
+  {
+    id:'zoro', name:'롤로노아 조로', emoji:'⚔️', img:'./images/zoro.png', universe:'other',
+    color:0x22c55e, skin:0xf5c6a5, hair:0x16a34a, cloth:0x14532d, pants:0x0f172a, weapon:'three_sword', scar:true,
+    domainName:'패왕색 「염왕삼도룡」', domainColor:0x15803d, domainType:'zoro', ultQuote:'"지옥의 왕이라도 되어주마... 염왕삼도룡!"',
+    stats:{ spd:1.12, hp:110, atk:1.13 },
+    mv:{
+      punch:  { name:'삼도류 참격',            dmg:8,  rng:3.3, cd:0.32, col:0x4ade80, type:'melee' },
+      ab1:    { name:'도깨비 참수 (鬼斬り)',   dmg:15, rng:5.5, cd:2.2,  col:0x22c55e, type:'rika_slash' },
+      ab2:    { name:'삼·천·세·계',            dmg:21, rng:5.8, cd:3.9,  col:0x16a34a, type:'hachi' },
+      main:   { name:'아수라 발검·망자의 희롱', dmg:35, rng:6.2, cd:7.6,  col:0x4ade80, type:'overtime' },
+      domain: { name:'패왕색 「염왕삼도룡」',  dmg:48, rng:999, cd:40,   col:0x15803d, type:'ult_awake' },
+    }
+  },
+  {
+    id:'sasuke', name:'우치하 사스케', emoji:'👁️', img:'./images/sasuke.png', universe:'other',
+    color:0x8b5cf6, skin:0xffeedd, hair:0x09090b, cloth:0xf1f5f9, pants:0x1e293b, weapon:'katana', sharingan:true,
+    domainName:'완성체 「스사노오(須佐能乎)」', domainColor:0x6d28d9, domainType:'sasuke', ultQuote:'"이것이 내 눈의 힘... 완성체 스사노오!"',
+    stats:{ spd:1.16, hp:104, atk:1.12 },
+    mv:{
+      punch:  { name:'쿠사나기 검술',          dmg:8,  rng:3.2, cd:0.32, col:0xa78bfa, type:'melee' },
+      ab1:    { name:'치도리 (千鳥)',          dmg:15, rng:5.5, cd:2.2,  col:0x38bdf8, type:'transfigure' },
+      ab2:    { name:'아마테라스 (天照)',      dmg:20, rng:8.0, cd:4.0,  col:0x1e1b4b, type:'nue' },
+      main:   { name:'기린 (麒麟)',            dmg:35, rng:12,  cd:7.8,  col:0x60a5fa, type:'kirin' },
+      domain: { name:'완성체 「스사노오(須佐能乎)」', dmg:49, rng:999, cd:40, col:0x6d28d9, type:'ult_susanoo' },
+    }
+  },
+  {
+    id:'zenitsu', name:'아가츠마 젠이츠', emoji:'⚡', img:'./images/zenitsu.png', universe:'other',
+    color:0xfacc15, skin:0xffddcc, hair:0xfde047, cloth:0xfacc15, pants:0x111827, weapon:'katana',
+    domainName:'번개의 호흡·제7형 「화뢰신」', domainColor:0xeab308, domainType:'zenitsu', ultQuote:'"하나만 극한까지 갈고닦아라... 제7형 화뢰신!"',
+    stats:{ spd:1.25, hp:96, atk:1.13 },
+    mv:{
+      punch:  { name:'발도 베기',              dmg:8,  rng:3.1, cd:0.3,  col:0xfef08a, type:'melee' },
+      ab1:    { name:'제1형 「벽력일섬」',     dmg:16, rng:8.0, cd:2.1,  col:0xfacc15, type:'keiteiken' },
+      ab2:    { name:'벽력일섬·육연',          dmg:21, rng:6.5, cd:3.8,  col:0x38bdf8, type:'nue' },
+      main:   { name:'벽력일섬·신속',          dmg:35, rng:9.0, cd:7.6,  col:0xfde047, type:'overtime' },
+      domain: { name:'번개의 호흡·제7형 「화뢰신」', dmg:48, rng:999, cd:40, col:0xeab308, type:'ult_thunder' },
+    }
+  },
+  {
+    id:'vegeta', name:'베지터 (초사이어인)', emoji:'💥', img:'./images/vegeta.png', universe:'other',
+    color:0x6366f1, skin:0xffd5b0, hair:0xfef08a, cloth:0x1d4ed8, pants:0x1d4ed8, armor:true,
+    domainName:'자아의 극의 (我儘の極意)', domainColor:0x7c3aed, domainType:'vegeta', ultQuote:'"사이어인의 왕자를 우습게 보지 마라!"',
+    stats:{ spd:1.16, hp:108, atk:1.14 },
+    mv:{
+      punch:  { name:'왕자의 연타',            dmg:8,  rng:3.0, cd:0.31, col:0xfef08a, type:'melee' },
+      ab1:    { name:'연속 에너지탄',          dmg:14, rng:10,  cd:2.2,  col:0xfacc15, type:'curses' },
+      ab2:    { name:'빅뱅 어택',              dmg:22, rng:9.0, cd:4.0,  col:0x38bdf8, type:'aka' },
+      main:   { name:'파이널 플래시',          dmg:36, rng:13,  cd:8.0,  col:0xfde047, type:'pure_love' },
+      domain: { name:'자아의 극의 (我儘の極意)', dmg:50, rng:999, cd:40,  col:0x7c3aed, type:'ult_awake' },
+    }
+  },
+  {
+    id:'eren', name:'에렌 예거', emoji:'🔥', img:'./images/eren.png', universe:'other',
+    color:0xb91c1c, skin:0xffddcc, hair:0x1c1917, cloth:0x15803d, pants:0xf1f5f9, weapon:'dual_blade',
+    domainName:'시조의 거인 「땅울림」', domainColor:0x991b1b, domainType:'eren', ultQuote:'"구축해주겠어... 한 마리도 남김없이!"',
+    stats:{ spd:1.1, hp:115, atk:1.1 },
+    mv:{
+      punch:  { name:'입체기동 베기',          dmg:8,  rng:3.1, cd:0.32, col:0xf87171, type:'melee' },
+      ab1:    { name:'진격의 거인·강타',       dmg:15, rng:5.0, cd:2.2,  col:0xdc2626, type:'keiteiken' },
+      ab2:    { name:'경질화 지면 충격',       dmg:21, rng:6.5, cd:3.9,  col:0x7f1d1d, type:'collapse' },
+      main:   { name:'전퇴의 거인·대망치',     dmg:35, rng:6.5, cd:7.6,  col:0xef4444, type:'mahoraga' },
+      domain: { name:'시조의 거인 「땅울림」', dmg:49, rng:999, cd:40,   col:0x991b1b, type:'ult_rumbling' },
+    }
+  },
+  {
+    id:'ichigo', name:'쿠로사키 이치고', emoji:'🌙', img:'./images/ichigo.png', universe:'other',
+    color:0xf97316, skin:0xffeedd, hair:0xf97316, cloth:0x0f172a, pants:0x0f172a, weapon:'big_sword',
+    domainName:'만해 「천쇄참월(天鎖斬月)」', domainColor:0xef4444, domainType:'ichigo', ultQuote:'"만해(卍解)... 천쇄참월!"',
+    stats:{ spd:1.16, hp:106, atk:1.12 },
+    mv:{
+      punch:  { name:'참월 베기',              dmg:8,  rng:3.4, cd:0.32, col:0x38bdf8, type:'melee' },
+      ab1:    { name:'월아천충 (月牙天衝)',    dmg:15, rng:10,  cd:2.2,  col:0x38bdf8, type:'kai' },
+      ab2:    { name:'호로화·세로',            dmg:21, rng:10,  cd:3.9,  col:0xef4444, type:'beam' },
+      main:   { name:'최후의 월아천충·무월',   dmg:36, rng:12,  cd:7.8,  col:0x0f172a, type:'shuriken' },
+      domain: { name:'만해 「천쇄참월(天鎖斬月)」', dmg:48, rng:999, cd:40, col:0xef4444, type:'ult_bankai' },
+    }
+  },
+  {
+    id:'denji', name:'덴지 (체인소 맨)', emoji:'🪚', img:'./images/denji.png', universe:'other',
+    color:0xef4444, skin:0xffddcc, hair:0xfacc15, cloth:0xf8fafc, pants:0x111827, chainsaw:true,
+    domainName:'붉은 체인소 「악마 해방」', domainColor:0xdc2626, domainType:'denji', ultQuote:'"스타터를 당기면... 다 썰어버린다!"',
+    stats:{ spd:1.14, hp:110, atk:1.11 },
+    mv:{
+      punch:  { name:'전기톱 난도질',          dmg:8,  rng:3.1, cd:0.28, col:0xef4444, type:'melee' },
+      ab1:    { name:'체인소 돌진',            dmg:15, rng:5.5, cd:2.1,  col:0xdc2626, type:'keiteiken' },
+      ab2:    { name:'사슬 앵커 끌어당김',     dmg:20, rng:9.0, cd:3.8,  col:0xb91c1c, type:'ao' },
+      main:   { name:'풀 스로틀 체인소 난무',  dmg:35, rng:6.0, cd:7.4,  col:0xef4444, type:'hachi' },
+      domain: { name:'붉은 체인소 「악마 해방」', dmg:48, rng:999, cd:40, col:0xdc2626, type:'ult_awake' },
+    }
+  },
+  {
+    id:'saitama', name:'사이타마', emoji:'🥊', img:'./images/saitama.png', universe:'other',
+    color:0xfacc15, skin:0xffddbb, hair:0xffddbb, cloth:0xfacc15, pants:0xfacc15, bald:true, cape:true,
+    domainName:'필살 진심 시리즈 「진심 펀치」', domainColor:0xef4444, domainType:'saitama', ultQuote:'"필살 진심 시리즈... 진심 펀치."',
+    stats:{ spd:1.15, hp:120, atk:1.15 },
+    mv:{
+      punch:  { name:'보통 펀치',              dmg:9,  rng:3.0, cd:0.32, col:0xfacc15, type:'melee' },
+      ab1:    { name:'연속 보통 펀치',         dmg:16, rng:5.0, cd:2.3,  col:0xf87171, type:'aoe_kick' },
+      ab2:    { name:'진심 반전 뒤집기',       dmg:21, rng:7.0, cd:4.0,  col:0xfbbf24, type:'collapse' },
+      main:   { name:'진심 박치기',            dmg:35, rng:5.5, cd:7.8,  col:0xef4444, type:'blackflash' },
+      domain: { name:'필살 진심 시리즈 「진심 펀치」', dmg:52, rng:999, cd:42, col:0xef4444, type:'ult_serious' },
+    }
+  },
+  {
+    id:'deku', name:'미도리야 이즈쿠', emoji:'💚', img:'./images/deku.png', universe:'other',
+    color:0x10b981, skin:0xffddcc, hair:0x064e3b, cloth:0x059669, pants:0x047857,
+    domainName:'원 포 올 「풀 카울 100%」', domainColor:0x10b981, domainType:'deku', ultQuote:'"더 멀리, 더 빠르게... 스매시!!"',
+    stats:{ spd:1.18, hp:104, atk:1.11 },
+    mv:{
+      punch:  { name:'슛 스타일 타격',         dmg:7,  rng:2.9, cd:0.31, col:0x34d399, type:'melee' },
+      ab1:    { name:'델라웨어 스매시 에어포스', dmg:14, rng:9.5, cd:2.2, col:0x6ee7b7, type:'aka' },
+      ab2:    { name:'맨체스터 스매시',        dmg:21, rng:5.5, cd:3.8,  col:0x10b981, type:'collapse' },
+      main:   { name:'유나이티드·원포올 스매시', dmg:35, rng:6.5, cd:7.6, col:0x34d399, type:'overtime' },
+      domain: { name:'원 포 올 「풀 카울 100%」', dmg:48, rng:999, cd:40, col:0x10b981, type:'ult_awake' },
+    }
+  },
+  {
+    id:'gon', name:'곤 프릭스', emoji:'🟢', img:'./images/gon.png', universe:'other',
+    color:0x22c55e, skin:0xffddbb, hair:0x09090b, cloth:0x16a34a, pants:0x15803d,
+    domainName:'제약과 서약 「최초는 주먹」', domainColor:0x09090b, domainType:'gon', ultQuote:'"이제 아무래도 좋아... 전부 다 써버리겠어!"',
+    stats:{ spd:1.15, hp:106, atk:1.13 },
+    mv:{
+      punch:  { name:'체술 연타',              dmg:8,  rng:2.8, cd:0.32, col:0x4ade80, type:'melee' },
+      ab1:    { name:'가위바위권 · 찌',        dmg:14, rng:6.0, cd:2.2,  col:0xfacc15, type:'rika_slash' },
+      ab2:    { name:'가위바위권 · 보',        dmg:20, rng:9.5, cd:3.9,  col:0xf97316, type:'aka' },
+      main:   { name:'가위바위권 · 구!',       dmg:36, rng:5.5, cd:7.8,  col:0xfbbf24, type:'blackflash' },
+      domain: { name:'제약과 서약 「최초는 주먹」', dmg:50, rng:999, cd:42, col:0x09090b, type:'ult_awake' },
     }
   },
 ];
@@ -962,7 +1144,9 @@ const DIFF = {
 };
 
 let arenaParticles, ambLight, purpleLight, skyMesh;
+let arenaObstacles = [];
 let domActive = false, domTimer = 0, domMeshes = [], domInterval = null;
+let domCenter = new THREE.Vector3(), domRadius = 18, domOuterMesh = null, domInnerMesh = null, domIsOpen = false;
 const DOM_DUR = 8;
 let projectiles = [], vfx = [];
 
@@ -1173,10 +1357,10 @@ function initThree() {
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xaedbff);
-  scene.fog = new THREE.FogExp2(0xaedbff, 0.008);
+  scene.fog = new THREE.FogExp2(0xaedbff, 0.0042);
 
-  camera = new THREE.PerspectiveCamera(56, innerWidth/innerHeight, 0.1, 300);
-  camera.position.set(0, 10, 22);
+  camera = new THREE.PerspectiveCamera(58, innerWidth/innerHeight, 0.1, 450);
+  camera.position.set(-28, 12, 22);
   camera.lookAt(0, 2, 0);
 
   clock = new THREE.Clock();
@@ -1188,64 +1372,126 @@ function initThree() {
 }
 
 function buildArena() {
+  arenaObstacles = [];
+
+  // 초대형 바닥 (반지름 65, 직경 130m)
   const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(28, 72),
-    new THREE.MeshStandardMaterial({ color:0xdce3ec, roughness:.82, metalness:.06 })
+    new THREE.CircleGeometry(65, 84),
+    new THREE.MeshStandardMaterial({ color:0xdce3ec, roughness:.84, metalness:.06 })
   );
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
 
+  // 방사형 라인 & 동심원 결계 링
   const lMat = new THREE.MeshBasicMaterial({ color:0x64748b });
-  for (let i=0; i<12; i++){
-    const a = (i/12)*Math.PI*2;
-    const pts = [new THREE.Vector3(0,.02,0), new THREE.Vector3(Math.cos(a)*26.8,.02,Math.sin(a)*26.8)];
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, .05, 4), lMat));
+  for (let i=0; i<16; i++){
+    const a = (i/16)*Math.PI*2;
+    const pts = [new THREE.Vector3(0,.02,0), new THREE.Vector3(Math.cos(a)*63,.02,Math.sin(a)*63)];
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, .06, 4), lMat));
   }
-
-  const innerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(13.5, .1, 8, 64),
-    new THREE.MeshStandardMaterial({ color:0x4f46e5, emissive:0x3730a3, emissiveIntensity:.45 })
-  );
-  innerRing.rotation.x = -Math.PI/2; innerRing.position.y = .04; scene.add(innerRing);
-
-  const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(26.8, .22, 10, 80),
-    new THREE.MeshStandardMaterial({ color:0x3b82f6, emissive:0x1d4ed8, emissiveIntensity:.5 })
-  );
-  outerRing.rotation.x = -Math.PI/2; outerRing.position.y = .08; scene.add(outerRing);
-
-  for (let i=0; i<8; i++){
-    const a = (i/8)*Math.PI*2, px = Math.cos(a)*23.5, pz = Math.sin(a)*23.5;
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(.6, .75, 11, 10),
-      new THREE.MeshStandardMaterial({ color:0xcbd5e1, roughness:.75 })
+  [18, 38, 63].forEach((rad, idx) => {
+    const rMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(rad, idx===2 ? .32 : .14, 10, 90),
+      new THREE.MeshStandardMaterial({ color:idx===2 ? 0x3b82f6 : 0x4f46e5, emissive:0x1d4ed8, emissiveIntensity:.45 })
     );
-    pillar.position.set(px, 5.5, pz); pillar.castShadow = true; pillar.receiveShadow = true; scene.add(pillar);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.42), new THREE.MeshBasicMaterial({ color:0x6366f1 }));
-    ball.position.set(px, 11.4, pz); scene.add(ball);
+    rMesh.rotation.x = -Math.PI/2; rMesh.position.y = .06; scene.add(rMesh);
+  });
+
+  // 중앙 제단 단상
+  const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 8.5, .6, 8), new THREE.MeshStandardMaterial({ color:0x94a3b8, roughness:.8 }));
+  dais1.position.y = .3; dais1.receiveShadow = true; scene.add(dais1);
+  const dais2 = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.2, .6, 8), new THREE.MeshStandardMaterial({ color:0x64748b, roughness:.75 }));
+  dais2.position.y = .9; dais2.receiveShadow = true; scene.add(dais2);
+
+  // 내 스폰 지점 (-28, 0, 0) & 상대 스폰 지점 (+28, 0, 0)
+  function buildSpawnPad(xPos, colorHex) {
+    const grp = new THREE.Group();
+    grp.position.set(xPos, 0, 0);
+    const padRing = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.6, 32), new THREE.MeshBasicMaterial({ color:colorHex, side:THREE.DoubleSide }));
+    padRing.rotation.x = -Math.PI/2; padRing.position.y = .06; grp.add(padRing);
+    const padCore = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({ color:colorHex, transparent:true, opacity:.22 }));
+    padCore.rotation.x = -Math.PI/2; padCore.position.y = .04; grp.add(padCore);
+
+    const pMat = new THREE.MeshStandardMaterial({ color:0x334155, roughness:.7 });
+    const gMat = new THREE.MeshBasicMaterial({ color:colorHex });
+    [-3.4, 3.4].forEach(zOff => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(.8, 6.2, .8), pMat);
+      col.position.set(0, 3.1, zOff); col.castShadow = true; grp.add(col);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 10), gMat);
+      orb.position.set(0, 6.6, zOff); grp.add(orb);
+    });
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(.9, .7, 8.2), pMat);
+    lintel.position.set(0, 6.1, 0); lintel.castShadow = true; grp.add(lintel);
+    scene.add(grp);
+  }
+  buildSpawnPad(-28, 0x0ea5e9); // 내 스폰 (파란색)
+  buildSpawnPad( 28, 0xef4444); // 상대 스폰 (빨간색)
+
+  // 동서남북 거대 토리이 (신사 문) 4개
+  const toriiMat = new THREE.MeshStandardMaterial({ color:0xb91c1c, roughness:.65 });
+  const darkRoof = new THREE.MeshStandardMaterial({ color:0x1e293b, roughness:.7 });
+  [[0,-44,0],[0,44,0],[-44,0,Math.PI/2],[44,0,Math.PI/2]].forEach(([tx,tz,rot]) => {
+    const tg = new THREE.Group();
+    tg.position.set(tx, 0, tz); tg.rotation.y = rot;
+    [-3.5, 3.5].forEach(px => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(.45,.55,9.5,10), toriiMat);
+      p.position.set(px, 4.75, 0); p.castShadow = true; tg.add(p);
+    });
+    const top1 = new THREE.Mesh(new THREE.BoxGeometry(10.5, .75, .9), darkRoof);
+    top1.position.y = 9.5; tg.add(top1);
+    const top2 = new THREE.Mesh(new THREE.BoxGeometry(8.6, .5, .65), toriiMat);
+    top2.position.y = 8.1; tg.add(top2);
+    scene.add(tg);
+  });
+
+  // 전략적 3D 빌딩 블록 & 폐허 구조물 (충돌 판정 포함)
+  const bldgMat = new THREE.MeshStandardMaterial({ color:0x94a3b8, roughness:.82 });
+  const ruinMat = new THREE.MeshStandardMaterial({ color:0x64748b, roughness:.88 });
+  const blocks = [
+    [-14, -18, 4.2, 7.5, 4.2], [14,  18, 4.2, 7.5, 4.2],
+    [-14,  18, 4.5, 5.5, 3.8], [14, -18, 4.5, 5.5, 3.8],
+    [-34, -22, 5.5, 11,  5.5], [34,  22, 5.5, 11,  5.5],
+    [-34,  22, 5.0, 9.0, 5.0], [34, -22, 5.0, 9.0, 5.0],
+    [  0, -28, 6.0, 6.5, 3.5], [ 0,  28, 6.0, 6.5, 3.5],
+  ];
+  blocks.forEach(([bx, bz, bw, bh, bd], idx) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), idx%2===0 ? bldgMat : ruinMat);
+    mesh.position.set(bx, bh/2, bz);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    scene.add(mesh);
+    arenaObstacles.push({ x:bx, z:bz, hw:bw/2 + 0.55, hd:bd/2 + 0.55, h:bh });
+  });
+
+  // 외곽 12개 거대 석조 기둥
+  for (let i=0; i<12; i++){
+    const a = (i/12)*Math.PI*2, px = Math.cos(a)*58, pz = Math.sin(a)*58;
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.15, 15, 10), new THREE.MeshStandardMaterial({ color:0xcbd5e1, roughness:.75 }));
+    pillar.position.set(px, 7.5, pz); pillar.castShadow = true; pillar.receiveShadow = true; scene.add(pillar);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.6), new THREE.MeshBasicMaterial({ color:0x6366f1 }));
+    ball.position.set(px, 15.6, pz); scene.add(ball);
   }
 
-  skyMesh = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 32), new THREE.MeshBasicMaterial({ color:0x9bd0ff, side:THREE.BackSide }));
+  skyMesh = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 32), new THREE.MeshBasicMaterial({ color:0x9bd0ff, side:THREE.BackSide }));
   scene.add(skyMesh);
 
-  const pGeo = new THREE.BufferGeometry(), pArr = new Float32Array(500*3);
-  for(let i=0; i<500; i++){
-    pArr[i*3]   = (Math.random()-.5)*54;
-    pArr[i*3+1] = Math.random()*22;
-    pArr[i*3+2] = (Math.random()-.5)*54;
+  const pGeo = new THREE.BufferGeometry(), pArr = new Float32Array(700*3);
+  for(let i=0; i<700; i++){
+    pArr[i*3]   = (Math.random()-.5)*120;
+    pArr[i*3+1] = Math.random()*28;
+    pArr[i*3+2] = (Math.random()-.5)*120;
   }
   pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-  arenaParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color:0x6366f1, size:.12, transparent:true, opacity:.45 }));
+  arenaParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color:0x6366f1, size:.16, transparent:true, opacity:.42 }));
   scene.add(arenaParticles);
 
-  ambLight = new THREE.AmbientLight(0xffffff, 1.25); scene.add(ambLight);
+  ambLight = new THREE.AmbientLight(0xffffff, 1.28); scene.add(ambLight);
   scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x94a3b8, 0.85));
   const dir = new THREE.DirectionalLight(0xfffbeb, 1.55);
-  dir.position.set(14, 28, 12); dir.castShadow = true;
-  dir.shadow.camera.left = -30; dir.shadow.camera.right = 30;
-  dir.shadow.camera.top = 30; dir.shadow.camera.bottom = -30;
+  dir.position.set(25, 48, 22); dir.castShadow = true;
+  dir.shadow.camera.left = -65; dir.shadow.camera.right = 65;
+  dir.shadow.camera.top = 65; dir.shadow.camera.bottom = -65;
   dir.shadow.mapSize.set(1024, 1024);
   scene.add(dir);
-  purpleLight = new THREE.PointLight(0x6366f1, 1.2, 50); purpleLight.position.set(0, 14, 0); scene.add(purpleLight);
+  purpleLight = new THREE.PointLight(0x6366f1, 1.2, 90); purpleLight.position.set(0, 20, 0); scene.add(purpleLight);
 }
 
 // ══════════════════════════════════════════════
@@ -1314,11 +1560,13 @@ function buildMesh(c, side) {
   head.castShadow = true; headGrp.add(head);
 
   // Hair Base + 3D Spikes / Long Hair
-  const hairCap = new THREE.Mesh(new THREE.BoxGeometry(.56, .24, .56), hMat);
-  hairCap.position.y = .22; headGrp.add(hairCap);
-  if (c.id === 'gojo' || c.id === 'megumi' || c.id === 'itadori' || c.id === 'sukuna' || c.id === 'naruto' || c.id === 'goku') {
-    const spikeCount = (c.id === 'goku') ? 9 : 7;
-    const spikeLen   = (c.id === 'goku') ? .48 : .34;
+  if (!c.bald) {
+    const hairCap = new THREE.Mesh(new THREE.BoxGeometry(.56, .24, .56), hMat);
+    hairCap.position.y = .22; headGrp.add(hairCap);
+  }
+  if (c.id === 'gojo' || c.id === 'megumi' || c.id === 'itadori' || c.id === 'sukuna' || c.id === 'naruto' || c.id === 'goku' || c.id === 'zoro' || c.id === 'sasuke' || c.id === 'vegeta' || c.id === 'ichigo' || c.id === 'gon' || c.id === 'deku') {
+    const spikeCount = (c.id === 'goku' || c.id === 'vegeta') ? 9 : 7;
+    const spikeLen   = (c.id === 'goku' || c.id === 'vegeta' || c.id === 'gon') ? .52 : .34;
     for (let i=0; i<spikeCount; i++) {
       const sp = new THREE.Mesh(new THREE.ConeGeometry(.12, spikeLen, 5), hMat);
       const ang = (i/spikeCount)*Math.PI*2;
@@ -1326,6 +1574,14 @@ function buildMesh(c, side) {
       sp.rotation.set(Math.sin(ang)*.45, 0, -Math.cos(ang)*.45);
       headGrp.add(sp);
     }
+  }
+  if (c.cape) { // 사이타마 하얀 망토
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(.68, 1.35, .08), new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:.7 }));
+    cape.position.set(0, -.2, -.26); torso.add(cape);
+  }
+  if (c.chainsaw) { // 덴지 머리 전기톱
+    const saw = new THREE.Mesh(new THREE.BoxGeometry(.12, .24, .95), new THREE.MeshStandardMaterial({ color:0x94a3b8, metalness:.85 }));
+    saw.position.set(0, .1, .52); headGrp.add(saw);
   }
   if (c.strawhat) { // 루피 밀짚모자
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(.52, .54, .05, 20), new THREE.MeshStandardMaterial({ color:0xfde047 }));
@@ -1387,13 +1643,16 @@ function buildMesh(c, side) {
     const hand = new THREE.Mesh(new THREE.BoxGeometry(.2, .18, .2), sMat);
     hand.position.y = -.7; pivot.add(hand);
 
-    if (isRight || c.weapon === 'dual_blade') {
-      if (c.weapon === 'katana' || c.weapon === 'dual_blade' || c.id === 'megumi') {
+    if (isRight || c.weapon === 'dual_blade' || c.weapon === 'three_sword' || c.chainsaw) {
+      if (c.weapon === 'katana' || c.weapon === 'dual_blade' || c.weapon === 'three_sword' || c.weapon === 'big_sword' || c.id === 'megumi') {
         const blade = new THREE.Mesh(
-          new THREE.BoxGeometry(.05, .08, c.weapon==='dual_blade' ? 1.15 : 1.35),
+          new THREE.BoxGeometry(c.weapon==='big_sword' ? .12 : .05, c.weapon==='big_sword' ? .14 : .08, (c.weapon==='dual_blade' || c.weapon==='three_sword') ? 1.15 : (c.weapon==='big_sword' ? 1.75 : 1.35)),
           new THREE.MeshStandardMaterial({ color:c.id==='megumi' ? 0x1e293b : 0xe2e8f0, metalness:.85, roughness:.2 })
         );
-        blade.position.set(0, -.72, .6); pivot.add(blade);
+        blade.position.set(0, -.72, .65); pivot.add(blade);
+      } else if (c.chainsaw) {
+        const armSaw = new THREE.Mesh(new THREE.BoxGeometry(.14, .18, 1.05), new THREE.MeshStandardMaterial({ color:0x64748b, metalness:.8 }));
+        armSaw.position.set(0, -.72, .55); pivot.add(armSaw);
       } else if (c.id === 'nobara') {
         const handle = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .75, 8), new THREE.MeshStandardMaterial({ color:0x78350f }));
         handle.rotation.x = Math.PI/2; handle.position.set(0, -.72, .3); pivot.add(handle);
@@ -1442,7 +1701,7 @@ function buildMesh(c, side) {
   aura.position.y = 1.35; g.add(aura);
   const fLight = new THREE.PointLight(c.color, 1.2, 6); fLight.position.y = .2; g.add(fLight);
 
-  g.position.set(side===1 ? -7 : 7, 0, 0);
+  g.position.set(side===1 ? -28 : 28, 0, 0);
   if (side===2) g.rotation.y = Math.PI;
   scene.add(g);
   return { group:g, torso, leftArm, rightArm, leftLeg, rightLeg, rikaMesh, aura, auraMat };
@@ -1477,7 +1736,41 @@ function spawnSlash(pos, color, count=3) {
 
 function spawnBlackFlashVFX(pos) {
   spawnHit(pos, 0x000000, 18); spawnHit(pos, 0xff0022, 24);
-  spawnRing(pos, 0xff0022, 24); spawnSlash(pos, 0xff0022, 6);
+  spawnRing(pos, 0xff0022, 28); spawnSlash(pos, 0xff0022, 6);
+  spawnLightning(pos, 0xff0022, 5);
+}
+function spawnLightning(pos, color, count=4) {
+  for (let i=0; i<count; i++) {
+    const pts = [];
+    let cx = pos.x + (Math.random()-.5)*1.5, cy = pos.y + 0.5, cz = pos.z + (Math.random()-.5)*1.5;
+    for (let s=0; s<6; s++) {
+      pts.push(new THREE.Vector3(cx, cy, cz));
+      cx += (Math.random()-.5)*2.2; cy += 1.4; cz += (Math.random()-.5)*2.2;
+    }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, .08, 4);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent:true, opacity:1 }));
+    scene.add(m); vfx.push({ m, v:new THREE.Vector3(), life:.45, max:.45, ring:false });
+  }
+}
+function spawnPillarBlast(pos, color, radius=2.4, height=16) {
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius*.6, radius, height, 16),
+    new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.85 })
+  );
+  m.position.set(pos.x, height/2, pos.z);
+  scene.add(m); vfx.push({ m, v:new THREE.Vector3(0,2,0), life:.65, max:.65, ring:false });
+  spawnRing(pos, color, 30);
+}
+function spawnGiantFist(pos, color=0xf8fafc) {
+  const fist = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 16), new THREE.MeshStandardMaterial({ color, roughness:.5 }));
+  const arm  = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 12, 12), new THREE.MeshStandardMaterial({ color, roughness:.6 }));
+  arm.position.y = 6.5;
+  fist.add(ball); fist.add(arm);
+  fist.position.set(pos.x, 15, pos.z);
+  scene.add(fist);
+  vfx.push({ m:fist, v:new THREE.Vector3(0, -28, 0), life:.55, max:.55, ring:false, noFade:true });
+  setTimeout(() => { spawnRing(pos, 0xffffff, 36); spawnBurst(pos, 0xfbbf24); }, 420);
 }
 function spawnBurst(pos, color) { spawnHit(pos, color, 40); spawnRing(pos, color); }
 
@@ -1494,74 +1787,126 @@ function showCutin(charData, moveName, accentColor) {
   cutinTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
 
+function playUltCinema(charData, moveName, tagLabel, quote, accentColor) {
+  const el = document.getElementById('ult-cinema');
+  const hex = '#' + (accentColor || charData.color).toString(16).padStart(6, '0');
+  document.getElementById('ult-img').src = charData.img;
+  document.getElementById('ult-tag').textContent = tagLabel;
+  document.getElementById('ult-name').textContent = moveName;
+  document.getElementById('ult-quote').textContent = quote || '';
+  document.getElementById('ult-content').style.color = hex;
+  el.classList.remove('play');
+  void el.offsetWidth;
+  el.classList.add('play');
+  setTimeout(() => el.classList.remove('play'), 1550);
+}
+
 // ══════════════════════════════════════════════
-// DOMAIN EXPANSION
+// DOMAIN EXPANSION (전용 크기 결계: 밖=검은 구체, 안=만화 작중 풍경 & 효과)
 // ══════════════════════════════════════════════
 function activateDomain(caster, opponent, isRemote=false) {
   if (domActive) return;
   domActive = true; domTimer = DOM_DUR;
   const charData = caster.cd;
+  domCenter.copy(caster.pos);
+  domCenter.y = 0;
+  domIsOpen = (charData.domainType === 'sukuna');
+  domRadius = domIsOpen ? 22 : 18;
 
   const hex = '#' + charData.domainColor.toString(16).padStart(6,'0');
-  const ov = document.getElementById('domain-overlay');
-  ov.style.background = charData.domainType === 'gojo'
-    ? 'radial-gradient(ellipse at center, rgba(30,80,255,.28), rgba(5,0,30,.55))'
-    : `radial-gradient(ellipse at center, ${hex}25, ${hex}0c)`;
-  ov.style.opacity = '1';
-
   const nd = document.getElementById('domain-name-el');
   nd.textContent = charData.domainName;
   nd.style.color = hex; nd.style.textShadow = `0 0 40px ${hex}`; nd.style.opacity = '1';
-  setTimeout(() => { nd.style.opacity = '0'; }, 3200);
+  setTimeout(() => { nd.style.opacity = '0'; }, 3000);
 
-  showCutin(charData, charData.domainName, charData.domainColor);
+  playUltCinema(charData, charData.domainName, '領域展開 · DOMAIN EXPANSION', '작중 필중 술식이 전개된다!', charData.domainColor);
 
-  ambLight.color.setHex(charData.domainColor); ambLight.intensity = 1.6;
-  purpleLight.color.setHex(charData.domainColor);
-  scene.background.setHex(0x050510);
-  scene.fog.color.setHex(charData.domainColor);
-  scene.fog.density = 0.018;
-  if (skyMesh) skyMesh.material.color.setHex(0x050510);
+  domOuterMesh = null; domInnerMesh = null;
 
-  const ds = new THREE.Mesh(
-    new THREE.SphereGeometry(32, 32, 32),
-    new THREE.MeshBasicMaterial({ color:charData.domainColor, transparent:true, opacity:.06, side:THREE.BackSide })
-  );
-  scene.add(ds); domMeshes.push(ds);
+  if (!domIsOpen) {
+    // 밖에서 봤을 때: 칠흑 같은 검은색 구체 결계 + 외곽 광채
+    domOuterMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(domRadius, 36, 28),
+      new THREE.MeshBasicMaterial({ color:0x050508, transparent:true, opacity:.92, side:THREE.FrontSide })
+    );
+    domOuterMesh.position.copy(domCenter);
+    scene.add(domOuterMesh); domMeshes.push(domOuterMesh);
 
-  if (charData.domainType === 'sukuna') {
-    const shrine = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.2, 6, 6), new THREE.MeshStandardMaterial({ color:0x330000, emissive:0x660000, emissiveIntensity:.7 }));
-    shrine.position.set(0, 3, 0); scene.add(shrine); domMeshes.push(shrine);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.5, 6), new THREE.MeshStandardMaterial({ color:0x220000, emissive:0x880000, emissiveIntensity:.8 }));
-    roof.position.set(0, 7, 0); scene.add(roof); domMeshes.push(roof);
+    // 안에서 봤을 때: 만화 작중 영역 내부 벽면 (우주/보라/암흑 등)
+    const innerColor = charData.domainType === 'gojo' ? 0x0b1033 : charData.domainColor;
+    domInnerMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(domRadius - 0.15, 36, 28),
+      new THREE.MeshBasicMaterial({ color:innerColor, transparent:true, opacity:.88, side:THREE.BackSide })
+    );
+    domInnerMesh.position.copy(domCenter);
+    scene.add(domInnerMesh); domMeshes.push(domInnerMesh);
+
+    // 결계 바닥 경계 링
+    const borderRing = new THREE.Mesh(
+      new THREE.RingGeometry(domRadius - .35, domRadius, 64),
+      new THREE.MeshBasicMaterial({ color:charData.domainColor, side:THREE.DoubleSide })
+    );
+    borderRing.rotation.x = -Math.PI/2; borderRing.position.set(domCenter.x, .08, domCenter.z);
+    scene.add(borderRing); domMeshes.push(borderRing);
+  } else {
+    // 스쿠나 복마어주자: 닫히지 않은 오픈 배리어 + 중앙 붉은 신전 + 바닥 붉은 결계 링
+    const openRing = new THREE.Mesh(
+      new THREE.RingGeometry(domRadius - .5, domRadius, 64),
+      new THREE.MeshBasicMaterial({ color:0xdc2626, side:THREE.DoubleSide })
+    );
+    openRing.rotation.x = -Math.PI/2; openRing.position.set(domCenter.x, .09, domCenter.z);
+    scene.add(openRing); domMeshes.push(openRing);
+
+    const shrine = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.5, 6.5, 6), new THREE.MeshStandardMaterial({ color:0x330000, emissive:0x660000, emissiveIntensity:.8 }));
+    shrine.position.set(domCenter.x, 3.25, domCenter.z); scene.add(shrine); domMeshes.push(shrine);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.8, 6), new THREE.MeshStandardMaterial({ color:0x220000, emissive:0x990000, emissiveIntensity:.9 }));
+    roof.position.set(domCenter.x, 7.6, domCenter.z); scene.add(roof); domMeshes.push(roof);
+  }
+
+  // 작중 영역 내부 구조물
+  if (charData.domainType === 'gojo') {
+    // 무량공처: 떠다니는 무한 정보/별빛 입자 구체들
+    for (let i=0; i<36; i++) {
+      const star = new THREE.Mesh(new THREE.SphereGeometry(.22, 6, 6), new THREE.MeshBasicMaterial({ color:i%2===0 ? 0xffffff : 0x60a5fa }));
+      const a = Math.random()*Math.PI*2, r = 3 + Math.random()*(domRadius-5);
+      star.position.set(domCenter.x + Math.cos(a)*r, 1.5 + Math.random()*11, domCenter.z + Math.sin(a)*r);
+      scene.add(star); domMeshes.push(star);
+    }
   } else if (charData.domainType === 'megumi') {
-    const shadowPool = new THREE.Mesh(new THREE.CircleGeometry(27, 48), new THREE.MeshBasicMaterial({ color:0x02040a, transparent:true, opacity:.75 }));
-    shadowPool.rotation.x = -Math.PI/2; shadowPool.position.y = .06;
+    // 감합암예정: 바닥 검은 액체 그림자 늪
+    const shadowPool = new THREE.Mesh(new THREE.CircleGeometry(domRadius - .3, 48), new THREE.MeshBasicMaterial({ color:0x02040a, transparent:true, opacity:.85 }));
+    shadowPool.rotation.x = -Math.PI/2; shadowPool.position.set(domCenter.x, .07, domCenter.z);
     scene.add(shadowPool); domMeshes.push(shadowPool);
   } else if (charData.domainType === 'yuta') {
-    // 진안상애: 바닥에 꽂힌 무수한 카타나
-    const swMat = new THREE.MeshStandardMaterial({ color:0xe2e8f0, metalness:.8, roughness:.2 });
-    for (let i=0; i<24; i++) {
-      const ang = Math.random()*Math.PI*2, rad = 4 + Math.random()*19;
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(.07, 1.8, .12), swMat);
-      sw.position.set(Math.cos(ang)*rad, .8, Math.sin(ang)*rad);
+    // 진안상애: 영역 내 무수한 카타나 밭
+    const swMat = new THREE.MeshStandardMaterial({ color:0xe2e8f0, metalness:.85, roughness:.2 });
+    for (let i=0; i<26; i++) {
+      const ang = Math.random()*Math.PI*2, rad = 2.5 + Math.random()*(domRadius-4);
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.0, .14), swMat);
+      sw.position.set(domCenter.x + Math.cos(ang)*rad, .9, domCenter.z + Math.sin(ang)*rad);
       sw.rotation.set((Math.random()-.5)*.35, Math.random()*Math.PI, (Math.random()-.5)*.35);
       scene.add(sw); domMeshes.push(sw);
     }
   }
 
-  spawnBurst(opponent.pos.clone(), charData.domainColor);
-  flashScreen(charData.domainColor, .65);
+  spawnBurst(domCenter.clone(), charData.domainColor);
+  flashScreen(charData.domainColor, .5);
   const dtb = document.getElementById('domain-timer-bar');
   dtb.style.width = '280px'; dtb.style.opacity = '1';
 
   if (isRemote) return;
 
-  opponent.stunTime = charData.domainType === 'gojo' ? 3.5 : 1.5;
+  // 작중 효과: 영역 안에 있는 상대에게만 적용!
+  const inDomainInit = opponent.pos.distanceTo(domCenter) <= domRadius;
+  if (inDomainInit && opponent.simpleDomainTime <= 0) {
+    opponent.stunTime = charData.domainType === 'gojo' ? 4.0 : 1.5;
+  }
+
   let tick = 0;
   domInterval = setInterval(() => {
     tick++;
     if (!domActive || tick > DOM_DUR) { clearInterval(domInterval); return; }
+    if (opponent.pos.distanceTo(domCenter) > domRadius) return; // 영역 밖으로 피했으면 무피해!
     if (opponent.simpleDomainTime > 0) {
       spawnRing(opponent.pos.clone(), 0x38bdf8, 18);
       showDmg(0, opponent.side, 0x38bdf8, true);
@@ -1569,7 +1914,8 @@ function activateDomain(caster, opponent, isRemote=false) {
     }
     const dPerTick = (charData.mv.domain.dmg * caster.atkMult) / DOM_DUR;
     opponent.takeDmg(dPerTick, charData.color, false);
-    if (charData.domainType === 'sukuna') spawnSlash(opponent.pos.clone(), 0xff2222, 5);
+    if (charData.domainType === 'sukuna') spawnSlash(opponent.pos.clone(), 0xff2222, 6);
+    else if (charData.domainType === 'mahito') opponent.stunTime = Math.max(opponent.stunTime, 0.55);
     else spawnHit(opponent.pos.clone(), charData.domainColor, 5);
   }, 1000);
 }
@@ -1577,14 +1923,9 @@ function activateDomain(caster, opponent, isRemote=false) {
 function deactivateDomain() {
   if (!domActive) return;
   domActive = false; clearInterval(domInterval);
+  domOuterMesh = null; domInnerMesh = null;
   document.getElementById('domain-overlay').style.opacity = '0';
   document.getElementById('domain-timer-bar').style.opacity = '0';
-  ambLight.color.setHex(0xffffff); ambLight.intensity = 1.25;
-  purpleLight.color.setHex(0x6366f1);
-  scene.background.setHex(0xaedbff);
-  scene.fog.color.setHex(0xaedbff);
-  scene.fog.density = 0.008;
-  if (skyMesh) skyMesh.material.color.setHex(0x9bd0ff);
   domMeshes.forEach(m => scene.remove(m)); domMeshes = [];
 }
 
@@ -1605,7 +1946,7 @@ class Player {
     this.stunTime = 0;
     this.isAttacking = false;
     this.dead = false;
-    this.ARadius = 25.5;
+    this.ARadius = 61;
     this.walkPhase = 0;
     this.atkAnim = 0;
     this.simpleDomainTime = 0;
@@ -1702,6 +2043,20 @@ class Player {
     const fd = Math.sqrt(this.pos.x**2 + this.pos.z**2);
     if (fd > this.ARadius) { const f = this.ARadius/fd; this.pos.x *= f; this.pos.z *= f; }
 
+    // 3D 구조물 충돌 판정 (위에 올라서거나 옆으로 밀어냄)
+    for (const ob of arenaObstacles) {
+      const dxo = this.pos.x - ob.x, dzo = this.pos.z - ob.z;
+      if (Math.abs(dxo) < ob.hw && Math.abs(dzo) < ob.hd) {
+        if (this.pos.y >= ob.h - 0.35) {
+          this.pos.y = ob.h; this.vel.y = Math.max(0, this.vel.y); this.onGround = true;
+        } else {
+          const ox = ob.hw - Math.abs(dxo), oz = ob.hd - Math.abs(dzo);
+          if (ox < oz) this.pos.x += dxo > 0 ? ox : -ox;
+          else this.pos.z += dzo > 0 ? oz : -oz;
+        }
+      }
+    }
+
     const dx = opp.pos.x - this.pos.x, dz = opp.pos.z - this.pos.z;
     this.mesh.rotation.y = Math.atan2(dx, dz);
 
@@ -1765,20 +2120,20 @@ class Player {
         break;
       case 'ao': fireProj(this.pos.clone(), dir, mv.col, .36, 7.5, dmg, this.side, false, 'pull'); break;
       case 'aka': spawnBurst(this.pos.clone(), mv.col); fireProj(this.pos.clone(), dir, mv.col, .32, 10, dmg, this.side, true, 'push'); break;
-      case 'murasaki':
-        showCutin(this.cd, mv.name, 0xaa00ff); flashScreen(0xaa00ff, .4); showCT(mv.name, 0xaa00ff);
-        fireProj(this.pos.clone(), dir, 0xaa00ff, .75, 9, dmg, this.side, true, 'heavy'); break;
-      case 'kai':
-        for (let k=0; k<3; k++) setTimeout(() => { if (!this.dead) fireProj(this.pos.clone(), dir, 0xffffff, .24, 11, dmg/3, this.side, false, 'slash'); }, k*110);
+      case 'murasaki': // 고조 허식 자(茈): 창+혁 충돌 거대 보라색 구체
+        showCutin(this.cd, mv.name, 0xaa00ff); flashScreen(0xaa00ff, .45); showCT(mv.name, 0xaa00ff);
+        fireProj(this.pos.clone(), dir, 0xaa00ff, .95, 11, dmg, this.side, true, 'murasaki'); break;
+      case 'kai': // 스쿠나 해(解): 초승달 참격파 3연사
+        for (let k=0; k<3; k++) setTimeout(() => { if (!this.dead) fireProj(this.pos.clone(), dir, 0xffffff, .35, 13, dmg/3, this.side, false, 'slash'); }, k*110);
         break;
-      case 'hachi':
+      case 'hachi': // 스쿠나 팔(捌): 거미줄 사방 참격
         showCT(mv.name, 0xff1111);
-        if (dist < mv.rng) { spawnSlash(opp.pos.clone(), 0xff1111, 7); opp.takeDmg(dmg, 0xff1111, false); }
-        else spawnSlash(this.pos.clone().add(dir.clone().multiplyScalar(2.5)), 0xff1111, 5);
+        if (dist < mv.rng) { spawnSlash(opp.pos.clone(), 0xff1111, 10); opp.takeDmg(dmg, 0xff1111, false); }
+        else spawnSlash(this.pos.clone().add(dir.clone().multiplyScalar(2.5)), 0xff1111, 6);
         break;
-      case 'fuga':
-        showCutin(this.cd, mv.name, 0xff6600); flashScreen(0xff4400, .4); showCT(mv.name, 0xff6600);
-        fireProj(this.pos.clone(), dir, 0xff6600, .48, 9.5, dmg, this.side, true, 'fire'); break;
+      case 'fuga': // 스쿠나 푸가(竈·開): 불꽃 화살 + 화염 기둥 폭발
+        showCutin(this.cd, mv.name, 0xff6600); flashScreen(0xff4400, .42); showCT(mv.name, 0xff6600);
+        fireProj(this.pos.clone(), dir, 0xff6600, .55, 12, dmg, this.side, true, 'arrow'); break;
       case 'gyokuken': fireProj(this.pos.clone(), dir, 0x223366, .35, 9, dmg, this.side, false, 'normal'); break;
       case 'nue':
         spawnBurst(opp.pos.clone(), 0xffdd22); showCT(mv.name, 0xffdd22);
@@ -1808,9 +2163,9 @@ class Player {
         spawnRing(this.pos.clone(), 0xe879f9, 26);
         if (dist < mv.rng) { opp.stunTime = Math.max(opp.stunTime, 1.5); opp.takeDmg(dmg, 0xe879f9, false); }
         break;
-      case 'pure_love': // 유타: 순애포
-        showCutin(this.cd, mv.name, 0xd946ef); flashScreen(0xd946ef, .45); showCT(mv.name, 0xd946ef);
-        fireProj(this.pos.clone(), dir, 0xd946ef, .7, 10, dmg, this.side, true, 'heavy');
+      case 'pure_love': // 유타 순애포 / 손오공 에네르기파 / 베지터 파이널 플래시 (거대 에너지 빔)
+        showCutin(this.cd, mv.name, mv.col); flashScreen(mv.col, .45); showCT(mv.name, mv.col);
+        fireProj(this.pos.clone(), dir, mv.col, .75, 13, dmg, this.side, true, 'beam');
         break;
       case 'boogie_woogie': // 토도: 불의유희 (박수 치며 서로 위치 맞바꾸기!)
         showCT(mv.name, 0xf43f5e);
@@ -1830,10 +2185,20 @@ class Player {
         spawnBurst(this.pos.clone(), 0xd97706);
         if (dist < mv.rng) opp.takeDmg(dmg, 0xd97706, true);
         break;
-      case 'overtime': // 나나미: 시간외 노동 극점
-        showCutin(this.cd, mv.name, 0xfbbf24); flashScreen(0xf59e0b, .35); showCT(mv.name, 0xfbbf24);
-        this.vel.add(dir.clone().multiplyScalar(7));
-        if (dist < mv.rng) { spawnBurst(opp.pos.clone(), 0xfbbf24); opp.takeDmg(dmg, 0xfbbf24, false); }
+      case 'overtime': // 나나미 시간외 노동 / 루피 바즈랑 건 / 젠이츠 화뢰신
+        showCutin(this.cd, mv.name, mv.col); flashScreen(mv.col, .38); showCT(mv.name, mv.col);
+        if (this.cd.id === 'luffy') {
+          spawnGiantFist(opp.pos.clone(), 0xf8fafc);
+          setTimeout(() => { if (!opp.dead && this.pos.distanceTo(opp.pos) < mv.rng*1.6) opp.takeDmg(dmg, 0xfbbf24, false); }, 400);
+        } else if (this.cd.id === 'zenitsu') {
+          spawnLightning(this.pos.clone(), 0xfacc15, 5);
+          this.pos.copy(opp.pos).add(dir.clone().multiplyScalar(-1.8));
+          spawnLightning(opp.pos.clone(), 0xfde047, 6);
+          opp.takeDmg(dmg, 0xfacc15, false);
+        } else {
+          this.vel.add(dir.clone().multiplyScalar(8));
+          if (dist < mv.rng) { spawnBurst(opp.pos.clone(), mv.col); opp.takeDmg(dmg, mv.col, false); }
+        }
         break;
       case 'curses': // 게토: 주령 4발 연사
         for (let k=0; k<4; k++) {
@@ -1872,6 +2237,79 @@ class Player {
         opp.stunTime = Math.max(opp.stunTime, 0.7);
         opp.takeDmg(dmg, 0xfacc15, false);
         break;
+      case 'shuriken': // 나루토: 풍둔 나선수리검 (4날 거대 회전 수리검)
+        showCutin(this.cd, mv.name, 0x7dd3fc); flashScreen(0x38bdf8, .35); showCT(mv.name, 0x7dd3fc);
+        fireProj(this.pos.clone(), dir, 0x7dd3fc, .8, 12, dmg, this.side, true, 'shuriken');
+        break;
+      case 'kirin': // 사스케: 기린 (하늘에서 거대 뇌전 직격)
+        showCutin(this.cd, mv.name, 0x60a5fa); flashScreen(0x1d4ed8, .45); showCT(mv.name, 0x60a5fa);
+        spawnLightning(opp.pos.clone(), 0x38bdf8, 8);
+        spawnPillarBlast(opp.pos.clone(), 0x60a5fa, 3.0, 22);
+        opp.stunTime = Math.max(opp.stunTime, 0.9);
+        opp.takeDmg(dmg, 0x60a5fa, false);
+        break;
+
+      // ── 타 만화 캐릭터 전용 4번 필살기 / 각성 (영역전개 아님!) ──
+      case 'ult_nika': // 루피: 기어 5 최고 지점 + 바즈랑 건 낙하
+        playUltCinema(this.cd, mv.name, 'GEAR 5 · 最高地点', this.cd.ultQuote, mv.col);
+        this.awakeTime = 9.0;
+        spawnBurst(this.pos.clone(), 0xffffff);
+        spawnGiantFist(opp.pos.clone(), 0xf8fafc);
+        setTimeout(() => { if (!opp.dead) opp.takeDmg(dmg*0.8, 0xffffff, false); }, 420);
+        break;
+      case 'ult_ui': // 손오공: 무의식의 극의 (은빛 각성 + 초고속 연격)
+        playUltCinema(this.cd, mv.name, '極意覚醒 · ULTRA INSTINCT', this.cd.ultQuote, mv.col);
+        this.awakeTime = 9.0;
+        spawnBurst(this.pos.clone(), 0x93c5fd);
+        this.pos.copy(opp.pos).add(dir.clone().multiplyScalar(-2.2));
+        spawnLightning(opp.pos.clone(), 0x93c5fd, 6);
+        opp.takeDmg(dmg*0.75, 0x93c5fd, false);
+        break;
+      case 'ult_susanoo': // 사스케: 완성체 스사노오 + 인드라의 화살
+        playUltCinema(this.cd, mv.name, '完成体 · 須佐能乎', this.cd.ultQuote, mv.col);
+        this.awakeTime = 9.0;
+        spawnPillarBlast(this.pos.clone(), 0x6d28d9, 3.4, 14);
+        fireProj(this.pos.clone(), dir, 0x8b5cf6, .7, 14, dmg*0.8, this.side, true, 'arrow');
+        break;
+      case 'ult_thunder': // 젠이츠: 번개의 호흡 제7형 화뢰신
+        playUltCinema(this.cd, mv.name, '雷の呼吸 · 漆ノ型', this.cd.ultQuote, mv.col);
+        spawnLightning(this.pos.clone(), 0xfacc15, 7);
+        this.pos.copy(opp.pos).add(dir.clone().multiplyScalar(-1.8));
+        spawnLightning(opp.pos.clone(), 0xfde047, 8);
+        opp.stunTime = Math.max(opp.stunTime, 1.1);
+        opp.takeDmg(dmg*0.85, 0xfacc15, false);
+        break;
+      case 'ult_rumbling': // 에렌: 시조의 거인 땅울림 (지면 폭발 연쇄)
+        playUltCinema(this.cd, mv.name, '地鳴らし · THE RUMBLING', this.cd.ultQuote, mv.col);
+        this.awakeTime = 8.0;
+        for (let k=0; k<5; k++) {
+          setTimeout(() => {
+            if (!opp.dead) {
+              spawnPillarBlast(opp.pos.clone(), 0xdc2626, 2.8, 16);
+              opp.takeDmg(dmg*0.18, 0xef4444, false);
+            }
+          }, k*350);
+        }
+        break;
+      case 'ult_bankai': // 이치고: 만해 천쇄참월 + 흑적 월아천충 3연사
+        playUltCinema(this.cd, mv.name, '卍解 · 天鎖斬月', this.cd.ultQuote, mv.col);
+        this.awakeTime = 9.0;
+        for (let k=-1; k<=1; k++) {
+          const ang = dir.clone().applyAxisAngle(new THREE.Vector3(0,1,0), k*0.18);
+          fireProj(this.pos.clone(), ang, 0xef4444, .5, 13, dmg*0.32, this.side, true, 'slash');
+        }
+        break;
+      case 'ult_serious': // 사이타마: 필살 진심 펀치 (초대형 충격파)
+        playUltCinema(this.cd, mv.name, '必殺 · マジ殴り', this.cd.ultQuote, mv.col);
+        flashScreen(0xffffff, .6);
+        fireProj(this.pos.clone(), dir, 0xef4444, 1.1, 16, dmg*0.95, this.side, true, 'beam');
+        break;
+      case 'ult_awake': // 나루토/탄지로/리바이/조로/베지터/덴지/데쿠/곤: 각성 + 초필살 일격
+        playUltCinema(this.cd, mv.name, '限界突破 · AWAKENING', this.cd.ultQuote, mv.col);
+        this.awakeTime = 9.0;
+        spawnBurst(this.pos.clone(), mv.col);
+        fireProj(this.pos.clone(), dir, mv.col, .75, 13, dmg*0.75, this.side, true, 'beam');
+        break;
     }
     return true;
   }
@@ -1895,24 +2333,67 @@ class Player {
 }
 
 function fireProj(from, dir, color, size, spd, dmg, owner, heavy, fxType='normal', isRemote=false) {
-  let geo = new THREE.SphereGeometry(size, 10, 10);
-  if (fxType === 'slash') geo = new THREE.BoxGeometry(size*4, .12, size);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
-  m.position.copy(from); m.position.y += 1.4;
-  if (heavy) {
+  const grp = new THREE.Group();
+  grp.position.copy(from); grp.position.y += 1.4;
+  const nDir = dir.clone().normalize();
+  grp.lookAt(grp.position.clone().add(nDir));
+
+  if (fxType === 'slash') {
+    // 초승달 참격파 (해/참격)
+    const arc = new THREE.Mesh(
+      new THREE.TorusGeometry(size*2.4, size*0.28, 6, 16, Math.PI),
+      new THREE.MeshBasicMaterial({ color, side:THREE.DoubleSide })
+    );
+    arc.rotation.z = -Math.PI/2;
+    grp.add(arc);
+  } else if (fxType === 'shuriken') {
+    // 풍둔 나선수리검 (중앙 나선환 구체 + 4날 풍차 날개)
+    const core = new THREE.Mesh(new THREE.SphereGeometry(size*0.6, 12, 12), new THREE.MeshBasicMaterial({ color:0x38bdf8 }));
+    grp.add(core);
+    const bladeMat = new THREE.MeshBasicMaterial({ color:0xe0f2fe, transparent:true, opacity:.9 });
     for (let i=0; i<2; i++) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(size*(1.6+i*0.6), .05, 6, 16), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.45/(i+1) }));
-      r.rotation.x = Math.PI/2; m.add(r);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(size*3.8, .08, size*0.55), bladeMat);
+      wing.rotation.y = i * Math.PI/2;
+      grp.add(wing);
     }
-    const pl = new THREE.PointLight(color, 2, 7); m.add(pl);
+  } else if (fxType === 'arrow') {
+    // 스쿠나 푸가 / 탄지로 화염 화살
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(size*.18, size*.18, size*3.2, 8), new THREE.MeshBasicMaterial({ color:0xfbbf24 }));
+    shaft.rotation.x = Math.PI/2; grp.add(shaft);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(size*.48, size*1.1, 8), new THREE.MeshBasicMaterial({ color }));
+    tip.rotation.x = Math.PI/2; tip.position.z = size*1.8; grp.add(tip);
+  } else if (fxType === 'beam') {
+    // 에네르기파 / 순애포 / 파이널 플래시 거대 빔
+    const core = new THREE.Mesh(new THREE.SphereGeometry(size*1.1, 14, 14), new THREE.MeshBasicMaterial({ color:0xffffff }));
+    grp.add(core);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(size*0.85, size*0.85, size*9, 12), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.78 }));
+    beam.rotation.x = Math.PI/2; beam.position.z = -size*4.5; grp.add(beam);
+  } else if (fxType === 'murasaki') {
+    // 고조 허식 자(茈): 보라색 핵 + 파란(창) & 빨간(혁) 회전 궤도 링
+    const core = new THREE.Mesh(new THREE.SphereGeometry(size, 14, 14), new THREE.MeshBasicMaterial({ color:0x9333ea }));
+    grp.add(core);
+    const rBlue = new THREE.Mesh(new THREE.TorusGeometry(size*1.5, .09, 6, 20), new THREE.MeshBasicMaterial({ color:0x3b82f6 }));
+    rBlue.rotation.x = Math.PI/3; grp.add(rBlue);
+    const rRed = new THREE.Mesh(new THREE.TorusGeometry(size*1.5, .09, 6, 20), new THREE.MeshBasicMaterial({ color:0xef4444 }));
+    rRed.rotation.y = Math.PI/3; grp.add(rRed);
+  } else {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(size, 10, 10), new THREE.MeshBasicMaterial({ color }));
+    grp.add(ball);
+    if (heavy) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(size*1.6, .06, 6, 16), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.5 }));
+      r.rotation.x = Math.PI/2; grp.add(r);
+    }
   }
-  scene.add(m);
-  projectiles.push({ m, dir:dir.clone().normalize(), spd, dmg, owner, life:5, heavy, fxType, isRemote });
+  if (heavy) {
+    const pl = new THREE.PointLight(color, 2, 10); grp.add(pl);
+  }
+  scene.add(grp);
+  projectiles.push({ m:grp, dir:nDir, spd, dmg, owner, life:6, heavy, fxType, isRemote });
 
   if (gameMode === 'online' && netRole === 'host' && !isRemote && conn && conn.open) {
     conn.send({
       type:'proj', x:+from.x.toFixed(2), y:+from.y.toFixed(2), z:+from.z.toFixed(2),
-      dx:+dir.x.toFixed(3), dy:+dir.y.toFixed(3), dz:+dir.z.toFixed(3),
+      dx:+nDir.x.toFixed(3), dy:+nDir.y.toFixed(3), dz:+nDir.z.toFixed(3),
       col:color, sz:size, spd, owner, heavy, fxType
     });
   }
@@ -2274,14 +2755,18 @@ function animate() {
       for (let i=projectiles.length-1; i>=0; i--) {
         const pr = projectiles[i]; pr.life -= dt;
         pr.m.position.add(pr.dir.clone().multiplyScalar(pr.spd*dt));
-        if (pr.fxType !== 'slash') { pr.m.rotation.x += dt*4; pr.m.rotation.z += dt*2; }
+        if (pr.fxType === 'shuriken') pr.m.rotation.y += dt*16;
+        else if (pr.fxType === 'murasaki') { pr.m.rotation.x += dt*6; pr.m.rotation.y += dt*6; }
         const tgt = pr.owner===1 ? a : p;
-        if (tgt && pr.m.position.distanceTo(tgt.pos) < (pr.heavy ? 1.8 : 1.35)) {
-          if (pr.fxType === 'fire') spawnBurst(tgt.pos.clone(), 0xff5500);
+        if (tgt && pr.m.position.distanceTo(tgt.pos) < (pr.heavy ? 2.1 : 1.45)) {
+          if (pr.fxType === 'arrow') spawnPillarBlast(tgt.pos.clone(), 0xff5500, 2.8, 16);
+          else if (pr.fxType === 'shuriken') spawnBurst(tgt.pos.clone(), 0x7dd3fc);
+          else if (pr.fxType === 'murasaki') spawnBurst(tgt.pos.clone(), 0xaa00ff);
+          else if (pr.fxType === 'beam') spawnBurst(tgt.pos.clone(), 0x38bdf8);
           else spawnHit(tgt.pos.clone(), 0xffffff, 6);
           scene.remove(pr.m); projectiles.splice(i, 1); continue;
         }
-        if (pr.life <= 0 || pr.m.position.length() > 55) { scene.remove(pr.m); projectiles.splice(i, 1); }
+        if (pr.life <= 0 || pr.m.position.length() > 130) { scene.remove(pr.m); projectiles.splice(i, 1); }
       }
 
       const mid = p.pos.clone().add(a.pos).multiplyScalar(.5);
@@ -2303,7 +2788,7 @@ function animate() {
           const mv = new THREE.Vector3();
           if (keys['KeyW']) mv.add(fwd); if (keys['KeyS']) mv.sub(fwd);
           if (keys['KeyD']) mv.add(rgt); if (keys['KeyA']) mv.sub(rgt);
-          if (mv.length() > 0) { mv.normalize().multiplyScalar(p.spdMult * 2.8); p.vel.x += mv.x; p.vel.z += mv.z; }
+          if (mv.length() > 0) { mv.normalize().multiplyScalar(p.spdMult * 3.6); p.vel.x += mv.x; p.vel.z += mv.z; }
           if (keys['Space'] && p.onGround) { p.vel.y = 7.5; p.onGround = false; }
           if ((leftMouseHeld || keys['KeyG']) && p.cds.punch <= 0) p.attack('punch', a);
           if (keys['Digit1']) { p.attack('ab1', a);    keys['Digit1'] = false; }
@@ -2339,8 +2824,8 @@ function animate() {
         if (a.stunTime <= 0) {
         a.isBlocking = !!guestInput.block;
         if (!a.isBlocking) {
-          a.vel.x += guestInput.mx * a.spdMult * 2.8;
-          a.vel.z += guestInput.mz * a.spdMult * 2.8;
+          a.vel.x += guestInput.mx * a.spdMult * 3.6;
+          a.vel.z += guestInput.mz * a.spdMult * 3.6;
           if (guestInput.jump && a.onGround) { a.vel.y = 7.5; a.onGround = false; }
           if (guestInput.punch && a.cds.punch <= 0) a.attack('punch', p);
           if (guestInput.ab1)    { a.attack('ab1', p);    guestInput.ab1 = false; }
@@ -2358,21 +2843,25 @@ function animate() {
       for (let i=projectiles.length-1; i>=0; i--) {
         const pr = projectiles[i]; pr.life -= dt;
         pr.m.position.add(pr.dir.clone().multiplyScalar(pr.spd*dt));
-        if (pr.fxType !== 'slash') { pr.m.rotation.x += dt*4; pr.m.rotation.z += dt*2; }
+        if (pr.fxType === 'shuriken') pr.m.rotation.y += dt*16;
+        else if (pr.fxType === 'murasaki') { pr.m.rotation.x += dt*6; pr.m.rotation.y += dt*6; }
         const tgt = pr.owner===1 ? a : p;
-        if (tgt && pr.m.position.distanceTo(tgt.pos) < (pr.heavy ? 1.8 : 1.35)) {
+        if (tgt && pr.m.position.distanceTo(tgt.pos) < (pr.heavy ? 2.1 : 1.45)) {
           tgt.takeDmg(pr.dmg, 0xffffff, !pr.heavy);
-          if (pr.fxType === 'pull') tgt.vel.add(pr.m.position.clone().sub(tgt.pos).normalize().multiplyScalar(7));
-          else if (pr.fxType === 'push') tgt.vel.add(pr.dir.clone().multiplyScalar(11));
-          else if (pr.fxType === 'fire') spawnBurst(tgt.pos.clone(), 0xff5500);
+          if (pr.fxType === 'pull') tgt.vel.add(pr.m.position.clone().sub(tgt.pos).normalize().multiplyScalar(8));
+          else if (pr.fxType === 'push') tgt.vel.add(pr.dir.clone().multiplyScalar(12));
+          else if (pr.fxType === 'arrow') spawnPillarBlast(tgt.pos.clone(), 0xff5500, 2.8, 16);
+          else if (pr.fxType === 'shuriken') spawnBurst(tgt.pos.clone(), 0x7dd3fc);
+          else if (pr.fxType === 'murasaki') spawnBurst(tgt.pos.clone(), 0xaa00ff);
+          else if (pr.fxType === 'beam') spawnBurst(tgt.pos.clone(), 0x38bdf8);
           scene.remove(pr.m); projectiles.splice(i, 1); continue;
         }
-        if (pr.life <= 0 || pr.m.position.length() > 55) { scene.remove(pr.m); projectiles.splice(i, 1); }
+        if (pr.life <= 0 || pr.m.position.length() > 130) { scene.remove(pr.m); projectiles.splice(i, 1); }
       }
 
       const mid = p.pos.clone().add(a.pos).multiplyScalar(.5);
       const dist = p.pos.distanceTo(a.pos);
-      const camDist = Math.max(10, Math.min(38, dist*1.3 + 9 + camZoom));
+      const camDist = Math.max(10, Math.min(44, dist*1.15 + 10 + camZoom));
       camera.position.x += (mid.x + Math.sin(camYaw)*Math.cos(camPitch)*camDist - camera.position.x)*.14;
       camera.position.y += (mid.y + 1.5 + Math.sin(camPitch)*camDist - camera.position.y)*.14;
       camera.position.z += (mid.z + Math.cos(camYaw)*Math.cos(camPitch)*camDist - camera.position.z)*.14;
@@ -2384,13 +2873,45 @@ function animate() {
     for (let i=vfx.length-1; i>=0; i--) {
       const e = vfx[i]; e.life -= dt;
       if (e.ring) { const t = 1 - e.life/e.max; e.m.scale.setScalar(1 + t*(e.scaleSpeed || 16)); e.m.material.opacity = (e.life/e.max)*.9; }
-      else { e.v.y -= 14*dt; e.m.position.add(e.v.clone().multiplyScalar(dt)); e.m.material.opacity = e.life/e.max; }
+      else if (e.noFade) { e.m.position.add(e.v.clone().multiplyScalar(dt)); }
+      else { e.v.y -= 14*dt; e.m.position.add(e.v.clone().multiplyScalar(dt)); if (e.m.material) e.m.material.opacity = e.life/e.max; }
       if (e.life <= 0) { scene.remove(e.m); vfx.splice(i, 1); }
     }
     if (arenaParticles) arenaParticles.rotation.y += dt*.04;
+    drawMinimap();
   }
 
   renderer.render(scene, camera);
+}
+
+function drawMinimap() {
+  const mm = document.getElementById('minimap');
+  if (!mm || !game.player || !game.ai) return;
+  const ctx = mm.getContext('2d');
+  const W = mm.width, H = mm.height, R = 65;
+  const toX = x => W/2 + (x / R) * (W/2 - 6);
+  const toY = z => H/2 + (z / R) * (H/2 - 6);
+  ctx.clearRect(0, 0, W, H);
+
+  // 아레나 원
+  ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(W/2, H/2, W/2 - 6, 0, Math.PI*2); ctx.stroke();
+
+  // 구조물 표시
+  ctx.fillStyle = 'rgba(148,163,184,0.75)';
+  for (const ob of arenaObstacles) {
+    const sx = (ob.hw*2 / R) * (W/2 - 6), sy = (ob.hd*2 / R) * (H/2 - 6);
+    ctx.fillRect(toX(ob.x) - sx/2, toY(ob.z) - sy/2, sx, sy);
+  }
+
+  // 스폰 지점 (-28, 0), (+28, 0)
+  ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(toX(-28), toY(0), 5, 0, Math.PI*2); ctx.stroke();
+  ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.arc(toX(28),  toY(0), 5, 0, Math.PI*2); ctx.stroke();
+
+  // 플레이어 & 상대 점
+  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(toX(game.player.pos.x), toY(game.player.pos.z), 4.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc(toX(game.ai.pos.x),     toY(game.ai.pos.z),     4.2, 0, Math.PI*2); ctx.fill();
 }
 
 // ══════════════════════════════════════════════
