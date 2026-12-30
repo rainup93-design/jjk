@@ -63,11 +63,25 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 .lv-badge { font-size:11px; background:#fbbf24; color:#111; padding:1px 6px; border-radius:6px; font-weight:900; }
 #p1-hud .char-name { color:#38bdf8; text-shadow:0 1px 4px #000; }
 #ai-hud .char-name  { color:#f87171; text-shadow:0 1px 4px #000; }
-.bar-bg { width:260px; height:20px; background:rgba(0,0,0,.72); border:2px solid rgba(255,255,255,.35); border-radius:5px; overflow:hidden; }
-.bar-fill { height:100%; border-radius:2px; transition:width .15s; }
+.bar-bg { width:260px; height:20px; background:rgba(0,0,0,.72); border:2px solid rgba(255,255,255,.35); border-radius:5px; overflow:hidden; position:relative; }
+.bar-lag { position:absolute; inset:0; background:rgba(255,255,255,.85); width:100%; transition:width .55s ease-out; }
+.bar-fill { position:relative; height:100%; border-radius:2px; transition:width .12s; z-index:1; }
 #p1-hp { background:linear-gradient(90deg,#00cfff,#0088ff); width:100%; }
 #ai-hp { background:linear-gradient(90deg,#ff4444,#ff8800); width:100%; }
 #ai-hud .bar-bg { direction:rtl; }
+#combo-box {
+  position:fixed; left:24px; top:112px; pointer-events:none; z-index:22;
+  font-size:28px; font-weight:900; color:#fde047; font-style:italic;
+  text-shadow:0 0 14px #f97316, 2px 2px 0 #000; opacity:0; transform:scale(.8);
+  transition:opacity .2s, transform .12s;
+}
+#combo-box.show { opacity:1; transform:scale(1); }
+.series-tabs { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:10px; }
+.s-tab {
+  padding:4px 10px; border-radius:14px; border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06); color:#cbd5e1; font-size:11px; font-weight:bold; cursor:pointer;
+}
+.s-tab.sel { background:#38bdf8; color:#0f172a; border-color:#fff; }
 
 /* ── Timer ── */
 #timer-box { position:fixed; top:14px; left:50%; transform:translateX(-50%); text-align:center; z-index:15; pointer-events:none; background:rgba(15,23,42,.52); padding:6px 18px; border-radius:12px; backdrop-filter:blur(4px); }
@@ -308,6 +322,15 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   border:2px solid #facc15; color:#fde047; font-size:12px; font-weight:900;
   display:none; z-index:18; box-shadow:0 0 14px rgba(250,204,21,.45);
 }
+#crosshair {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:20px; height:20px; pointer-events:none; z-index:19; display:none;
+}
+#crosshair::before, #crosshair::after {
+  content:''; position:absolute; background:rgba(255,255,255,.88); box-shadow:0 0 4px #000;
+}
+#crosshair::before { left:9px; top:2px; width:2px; height:16px; }
+#crosshair::after  { top:9px; left:2px; height:2px; width:16px; }
 #open-set-btn, #hud-set-btn {
   padding:5px 12px; border-radius:8px; border:1px solid rgba(148,163,184,.5);
   background:rgba(51,65,85,.65); color:#fff; cursor:pointer; font-size:12px; font-weight:bold;
@@ -467,8 +490,12 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
     <div style="font-size:11px;color:#94a3b8;">전투 중에도 언제든 시점을 바꿀 수 있습니다.</div>
     <div class="cam-opts">
       <button class="cam-opt" data-cam="1st">👁️ 1인칭<br><span style="font-size:10px;opacity:.75;">내 눈 시점</span></button>
-      <button class="cam-opt" data-cam="2nd">🎯 2인칭<br><span style="font-size:10px;opacity:.75;">상대방 시점</span></button>
-      <button class="cam-opt sel" data-cam="3rd">🌐 3인칭<br><span style="font-size:10px;opacity:.75;">기본 대전 시점</span></button>
+      <button class="cam-opt" data-cam="2nd">🎯 2인칭<br><span style="font-size:10px;opacity:.75;">내 뒤 백뷰 시점</span></button>
+      <button class="cam-opt sel" data-cam="3rd">🌐 3인칭<br><span style="font-size:10px;opacity:.75;">넓은 대전 시점</span></button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;padding:8px 10px;background:rgba(255,255,255,.05);border-radius:10px;">
+      <span style="font-size:13px;font-weight:bold;">🔊 전투 효과음 (SFX)</span>
+      <button id="sfx-toggle-btn" style="padding:5px 14px;border-radius:8px;border:none;font-weight:900;cursor:pointer;background:#22c55e;color:#fff;">ON</button>
     </div>
     <div id="set-status" style="font-size:12px;color:#4ade80;min-height:18px;text-align:center;"></div>
   </div>
@@ -522,6 +549,21 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
     <div id="lu-toast"></div>
   </div>
 
+  <div class="series-tabs" id="series-tabs">
+    <button class="s-tab sel" data-s="all">전체 (110)</button>
+    <button class="s-tab" data-s="jjk">주술회전 (10)</button>
+    <button class="s-tab" data-s="onepiece">원피스 (10)</button>
+    <button class="s-tab" data-s="naruto">나루토 (10)</button>
+    <button class="s-tab" data-s="kimetsu">귀멸의 칼날 (10)</button>
+    <button class="s-tab" data-s="db">드래곤볼 (10)</button>
+    <button class="s-tab" data-s="aot">진격의 거인 (10)</button>
+    <button class="s-tab" data-s="bleach">블리치 (10)</button>
+    <button class="s-tab" data-s="csm">체인소 맨 (10)</button>
+    <button class="s-tab" data-s="mha">나히아 (10)</button>
+    <button class="s-tab" data-s="opm">원펀맨 (10)</button>
+    <button class="s-tab" data-s="hxh">헌터×헌터 (10)</button>
+  </div>
+
   <div class="select-sections" id="select-sections">
     <div class="sel-panel" id="p1-panel">
       <div class="panel-title" id="p1-panel-title">🔵 내 캐릭터 선택 (레벨 반영)</div>
@@ -553,8 +595,8 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 
   <button id="s-start">⚡ 전투 시작 ⚡</button>
   <div class="s-hint" id="lobby-hint">
-    <b>P1 / 싱글:</b> WASD 이동 | Space 점프 | 좌클릭(또는 G) 펀치 | F 방어 | <b>E 간이영역</b> | 1·2·3·4 기술 | 우클릭 드래그 화면회전<br>
-    <b>로컬 2P:</b> 방향키 이동 | 우Shift 점프 | J 펀치 | L 방어 | <b>M 간이영역</b> | U·I·O·P 기술
+    <b>P1 / 싱글:</b> WASD 이동 | Space 점프 | <b>Shift/Q 돌진</b> | 좌클릭(또는 G) 펀치 | F 방어 | <b>E 간이영역</b> | 1·2·3·4 기술 | 우클릭 드래그 화면회전<br>
+    <b>로컬 2P:</b> 방향키 이동 | 우Shift 점프 | <b>K 돌진</b> | J 펀치 | L 방어 | <b>M 간이영역</b> | U·I·O·P 기술
   </div>
 </div>
 
@@ -574,9 +616,10 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   <div class="hud-portrait"><img id="p1-img" src="" alt=""></div>
   <div id="p1-hud" class="hud-block">
     <div class="char-name"><span id="p1-name">—</span><span class="lv-badge" id="p1-lv">Lv.1</span></div>
-    <div class="bar-bg"><div class="bar-fill" id="p1-hp"></div></div>
+    <div class="bar-bg"><div class="bar-lag" id="p1-hp-lag"></div><div class="bar-fill" id="p1-hp"></div></div>
   </div>
 </div>
+<div id="combo-box"></div>
 
 <div id="timer-box">
   <div id="timer">99</div>
@@ -588,7 +631,7 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
   <div class="hud-portrait"><img id="ai-img" src="" alt=""></div>
   <div id="ai-hud" class="hud-block">
     <div class="char-name"><span id="ai-name">🤖 AI</span><span class="lv-badge" id="ai-lv">Lv.1</span></div>
-    <div class="bar-bg"><div class="bar-fill" id="ai-hp"></div></div>
+    <div class="bar-bg"><div class="bar-lag" id="ai-hp-lag"></div><div class="bar-fill" id="ai-hp"></div></div>
   </div>
 </div>
 
@@ -630,6 +673,12 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
     <div class="ab-cd-txt" id="txt-simple">준비</div>
     <div class="cd-track"><div class="cd-bar" id="cd-simple" style="width:100%;background:#38bdf8;"></div></div>
   </div>
+  <div class="ab-slot" id="sl-dash" style="border-color:rgba(74,222,128,.55);">
+    <div class="ab-key">Shift / Q</div>
+    <div class="ab-name">고속 돌진<br>(대쉬)</div>
+    <div class="ab-cd-txt" id="txt-dash">준비</div>
+    <div class="cd-track"><div class="cd-bar" id="cd-dash" style="width:100%;background:#4ade80;"></div></div>
+  </div>
   <div class="ab-slot ready" style="border-color:rgba(56,189,248,.45);">
     <div class="ab-key">F</div>
     <div class="ab-name">방어<br>(유지)</div>
@@ -648,6 +697,7 @@ body { background:#000; overflow:hidden; font-family:'Segoe UI',sans-serif; user
 
 <div id="domain-timer-bar"></div>
 <div id="transform-bar"></div>
+<div id="crosshair"></div>
 <canvas id="minimap" width="116" height="116"></canvas>
 <div id="block-ind">🛡️ 방어중</div>
 <div id="announce"><div id="ann-text"></div><div id="ann-sub"></div></div>
@@ -1017,6 +1067,76 @@ const CHARS = [
   { id:'genos', name:'제노스 (귀신 사이보그)', emoji:'🤖', img:'./images/genos.png', isAnime:true, color:0xf59e0b, skin:0xffeedd, hair:0xfacc15, cloth:0x1e293b, pants:0x0f172a, armor:true, domainName:'소각포 「풀 버스트」', domainColor:0xff5500, ultType:'indra_arrow', stats:{spd:1.16,hp:102,atk:1.13}, mv:{ punch:{name:'머신건 블로우',dmg:8,rng:2.9,cd:0.3,col:0xfbbf24,type:'melee'}, ab1:{name:'소각포 (Incinerate)',dmg:15,rng:10,cd:2.2,col:0xf97316,type:'fuga'}, ab2:{name:'로켓 펀치',dmg:20,rng:7.5,cd:3.8,col:0x38bdf8,type:'keiteiken'}, main:{name:'나선 소각포',dmg:36,rng:12,cd:7.8,col:0xff5500,type:'pure_love'}, domain:{name:'소각포 「풀 버스트」',dmg:53,rng:20,cd:33,col:0xff5500,type:'anime_ult'} } },
   { id:'killua', name:'킬루아 조르딕', emoji:'⚡', img:'./images/killua.png', isAnime:true, color:0x38bdf8, skin:0xffeedd, hair:0xe2e8f0, cloth:0x1e293b, pants:0x1e3a8a, domainName:'신속 (神速) 「질풍신뢰」', domainColor:0x38bdf8, ultType:'godspeed_mode', stats:{spd:1.24,hp:98,atk:1.12}, mv:{ punch:{name:'암살자 손톱 베기',dmg:8,rng:2.9,cd:0.28,col:0x7dd3fc,type:'melee'}, ab1:{name:'뇌장 (雷掌)',dmg:14,rng:5.0,cd:2.0,col:0x38bdf8,type:'nue'}, ab2:{name:'낙뢰 (이즈츠시)',dmg:21,rng:8.0,cd:3.8,col:0x60a5fa,type:'kirin'}, main:{name:'질풍신뢰 연격',dmg:34,rng:6.5,cd:7.2,col:0x38bdf8,type:'overtime'}, domain:{name:'신속 (神速) 「질풍신뢰」',dmg:45,rng:16,cd:31,col:0x38bdf8,type:'anime_ult'} } },
   { id:'hisoka', name:'히소카 모로우', emoji:'🃏', img:'./images/hisoka.png', isAnime:true, color:0xec4899, skin:0xf8fafc, hair:0xe11d48, cloth:0x7e22ce, pants:0x1e1b4b, domainName:'번지 껌 · 텍스처 서프라이즈', domainColor:0xec4899, ultType:'bijudama', stats:{spd:1.16,hp:104,atk:1.12}, mv:{ punch:{name:'트럼프 카드 베기',dmg:8,rng:3.0,cd:0.31,col:0xf472b6,type:'melee'}, ab1:{name:'번지 껌 (끌어당김)',dmg:14,rng:9.0,cd:2.2,col:0xec4899,type:'ao'}, ab2:{name:'카드 3연사',dmg:20,rng:9.5,cd:3.7,col:0xf43f5e,type:'kanzashi'}, main:{name:'살의의 일격',dmg:35,rng:5.5,cd:7.5,col:0xe11d48,type:'blackflash'}, domain:{name:'번지 껌 · 텍스처 서프라이즈',dmg:52,rng:18,cd:32,col:0xec4899,type:'anime_ult'} } },
+  // 원피스 +5 (10명)
+  { id:'law', name:'트라팔가 로', emoji:'💉', img:'./images/law.png', isAnime:true, color:0x38bdf8, skin:0xf5c6a5, hair:0x111111, cloth:0xfacc15, pants:0x1e3a8a, weapon:'katana', domainName:'ROOM 「감마 나이프」', domainColor:0x38bdf8, ultType:'blade_storm', stats:{spd:1.14,hp:104,atk:1.12}, mv:{ punch:{name:'키코쿠 참격',dmg:8,rng:3.2,cd:0.32,col:0x7dd3fc,type:'melee'}, ab1:{name:'샴블즈 (위치교체)',dmg:12,rng:18,cd:2.5,col:0x38bdf8,type:'boogie_woogie'}, ab2:{name:'카운터 쇼크',dmg:21,rng:5.5,cd:3.8,col:0x60a5fa,type:'nue'}, main:{name:'각성·K-ROOM 펑크 윌레',dmg:36,rng:8.0,cd:7.8,col:0x0ea5e9,type:'ratio'}, domain:{name:'ROOM 「감마 나이프」',dmg:52,rng:16,cd:32,col:0x38bdf8,type:'anime_ult'} } },
+  { id:'nami', name:'나미', emoji:'🌩️', img:'./images/nami.png', isAnime:true, color:0xf97316, skin:0xffeedd, hair:0xf97316, cloth:0x38bdf8, pants:0x1d4ed8, domainName:'제우스 「썬더볼트 템포」', domainColor:0xfacc15, ultType:'indra_arrow', stats:{spd:1.12,hp:96,atk:1.11}, mv:{ punch:{name:'크리마 택트 타격',dmg:7,rng:2.9,cd:0.32,col:0x38bdf8,type:'melee'}, ab1:{name:'선더 랜스 템포',dmg:15,rng:8.5,cd:2.2,col:0xfacc15,type:'nue'}, ab2:{name:'미라지 템포 (분신)',dmg:19,rng:6.5,cd:3.8,col:0x7dd3fc,type:'collapse'}, main:{name:'제우스 브리즈 템포',dmg:35,rng:12,cd:7.6,col:0xfde047,type:'kirin'}, domain:{name:'제우스 「썬더볼트 템포」',dmg:52,rng:18,cd:32,col:0xfacc15,type:'anime_ult'} } },
+  { id:'robin', name:'니코 로빈', emoji:'🌸', img:'./images/robin.png', isAnime:true, color:0xa855f7, skin:0xffeedd, hair:0x111118, cloth:0x6d28d9, pants:0x1e1b4b, domainName:'데모니오 플루르', domainColor:0x9333ea, ultType:'oni_mode', stats:{spd:1.1,hp:102,atk:1.12}, mv:{ punch:{name:'트레인트 플루르',dmg:7,rng:3.2,cd:0.32,col:0xc084fc,type:'melee'}, ab1:{name:'밀 플루르·클러치',dmg:15,rng:12,cd:2.3,col:0xa855f7,type:'tomonari'}, ab2:{name:'기간테스코 마노',dmg:21,rng:6.5,cd:3.9,col:0x7e22ce,type:'collapse'}, main:{name:'그란 자쿠라',dmg:35,rng:8.0,cd:7.6,col:0x9333ea,type:'mahoraga'}, domain:{name:'데모니오 플루르',dmg:48,rng:16,cd:32,col:0x9333ea,type:'anime_ult'} } },
+  { id:'kaido', name:'백수의 카이도', emoji:'🐉', img:'./images/kaido.png', isAnime:true, color:0x7c3aed, skin:0xf5c6a5, hair:0x111111, cloth:0x4c1d95, pants:0x111827, bulky:true, cape:0x3b0764, domainName:'화염팔괘 「열풍뇌명」', domainColor:0xdc2626, ultType:'broly_rage', stats:{spd:1.06,hp:126,atk:1.16}, mv:{ punch:{name:'팔재계 몽둥이',dmg:9,rng:3.3,cd:0.35,col:0xa855f7,type:'melee'}, ab1:{name:'열식 (보로 브레스)',dmg:16,rng:11,cd:2.3,col:0xf97316,type:'fuga'}, ab2:{name:'뇌명팔괘 (雷鳴八卦)',dmg:22,rng:6.0,cd:3.9,col:0xef4444,type:'keiteiken'}, main:{name:'강삼자·인라라쿠',dmg:37,rng:7.0,cd:8.0,col:0xdc2626,type:'blackflash'}, domain:{name:'화염팔괘 「열풍뇌명」',dmg:54,rng:20,cd:35,col:0xdc2626,type:'anime_ult'} } },
+  { id:'doflamingo', name:'도플라밍고', emoji:'🕶️', img:'./images/doflamingo.png', isAnime:true, color:0xec4899, skin:0xf5c6a5, hair:0xfde047, cloth:0xf472b6, pants:0xf8fafc, goggles:true, cape:0xf472b6, domainName:'새장 · 신주살 (神誅殺)', domainColor:0xec4899, ultType:'blade_storm', stats:{spd:1.15,hp:106,atk:1.12}, mv:{ punch:{name:'오색실 참격',dmg:8,rng:3.3,cd:0.31,col:0xf472b6,type:'melee'}, ab1:{name:'탄환실 (타마이트)',dmg:14,rng:10,cd:2.1,col:0xf9a8d4,type:'kai'}, ab2:{name:'플랩 스레드',dmg:21,rng:8.0,cd:3.8,col:0xec4899,type:'hachi'}, main:{name:'에버 화이트 (각성)',dmg:35,rng:8.5,cd:7.6,col:0xf8fafc,type:'collapse'}, domain:{name:'새장 · 신주살 (神誅殺)',dmg:52,rng:18,cd:33,col:0xec4899,type:'anime_ult'} } },
+  // 나루토 +5 (10명)
+  { id:'sakura', name:'하루노 사쿠라', emoji:'🌸', img:'./images/sakura.png', isAnime:true, color:0xf472b6, skin:0xffeedd, hair:0xf9a8d4, cloth:0xe11d48, pants:0x111827, headband:true, domainName:'백호의 술 · 앵화충', domainColor:0xf43f5e, ultType:'oni_mode', stats:{spd:1.14,hp:108,atk:1.12}, mv:{ punch:{name:'괴력 펀치',dmg:8,rng:2.8,cd:0.31,col:0xf472b6,type:'melee'}, ab1:{name:'앵화충 (桜花衝)',dmg:16,rng:6.0,cd:2.2,col:0xf43f5e,type:'collapse'}, ab2:{name:'통천각 (痛天脚)',dmg:21,rng:5.5,cd:3.8,col:0xfb7185,type:'aoe_kick'}, main:{name:'백호·창조재생 일격',dmg:35,rng:6.0,cd:7.5,col:0xec4899,type:'overtime'}, domain:{name:'백호의 술 · 앵화충',dmg:48,rng:15,cd:32,col:0xf43f5e,type:'anime_ult'} } },
+  { id:'hinata', name:'휴우가 히나타', emoji:'👁️', img:'./images/hinata.png', isAnime:true, color:0xa855f7, skin:0xffeedd, hair:0x1e1b4b, cloth:0xc084fc, pants:0x1e293b, domainName:'유권법 · 쌍사자권', domainColor:0x8b5cf6, ultType:'hinokami_13', stats:{spd:1.16,hp:102,atk:1.11}, mv:{ punch:{name:'유권 점혈',dmg:8,rng:2.8,cd:0.3,col:0xc084fc,type:'melee'}, ab1:{name:'수호팔괘 육십사장',dmg:15,rng:5.5,cd:2.2,col:0xa855f7,type:'hachi'}, ab2:{name:'유보 쌍사자권',dmg:21,rng:5.5,cd:3.8,col:0x7c3aed,type:'keiteiken'}, main:{name:'백안·공장',dmg:34,rng:9.0,cd:7.4,col:0x8b5cf6,type:'aka'}, domain:{name:'유권법 · 쌍사자권',dmg:51,rng:15,cd:31,col:0x8b5cf6,type:'anime_ult'} } },
+  { id:'gaara', name:'가아라', emoji:'🏜️', img:'./images/gaara.png', isAnime:true, color:0xd97706, skin:0xffeedd, hair:0xb91c1c, cloth:0x7f1d1d, pants:0x1c1917, domainName:'사박대장 (砂漠大葬)', domainColor:0xb45309, ultType:'rumbling', stats:{spd:1.06,hp:114,atk:1.12}, mv:{ punch:{name:'모래 타격',dmg:7,rng:3.4,cd:0.33,col:0xfbbf24,type:'melee'}, ab1:{name:'사박구 (砂縛柩)',dmg:14,rng:9.0,cd:2.3,col:0xd97706,type:'cursed_speech'}, ab2:{name:'사시구레 (모래비)',dmg:21,rng:9.0,cd:3.9,col:0xb45309,type:'curses'}, main:{name:'사폭송장',dmg:35,rng:8.0,cd:7.6,col:0x92400e,type:'collapse'}, domain:{name:'사박대장 (砂漠大葬)',dmg:52,rng:19,cd:33,col:0xb45309,type:'anime_ult'} } },
+  { id:'minato', name:'나미카제 미나토', emoji:'⚡', img:'./images/minato.png', isAnime:true, color:0xfacc15, skin:0xffddbb, hair:0xfde047, cloth:0xf8fafc, pants:0x15803d, cape:0xf8fafc, headband:true, domainName:'비뢰신 제2단 · 쿠라마', domainColor:0xfacc15, ultType:'flaming_god', stats:{spd:1.25,hp:102,atk:1.14}, mv:{ punch:{name:'비뢰신 쿠나이',dmg:8,rng:3.0,cd:0.28,col:0xfef08a,type:'melee'}, ab1:{name:'비뢰신 순간이동',dmg:15,rng:18,cd:2.2,col:0xfacc15,type:'instant_tp'}, ab2:{name:'나선환 (螺旋丸)',dmg:21,rng:5.5,cd:3.6,col:0x38bdf8,type:'ratio'}, main:{name:'호시·나선섬광초윤무',dmg:36,rng:8.0,cd:7.5,col:0xfde047,type:'overtime'}, domain:{name:'비뢰신 제2단 · 쿠라마',dmg:53,rng:20,cd:32,col:0xfacc15,type:'anime_ult'} } },
+  { id:'pain', name:'페인 (천도)', emoji:'🌀', img:'./images/pain.png', isAnime:true, color:0xf97316, skin:0xffeedd, hair:0xf97316, cloth:0x111118, pants:0x111118, sharingan:true, domainName:'지폭천성 (地爆天星)', domainColor:0x7c3aed, ultType:'genkidama', stats:{spd:1.1,hp:112,atk:1.14}, mv:{ punch:{name:'검은 수신기 타격',dmg:8,rng:3.0,cd:0.32,col:0xef4444,type:'melee'}, ab1:{name:'만상천인 (끌어당김)',dmg:14,rng:12,cd:2.3,col:0x8b5cf6,type:'ao'}, ab2:{name:'신라천정 (밀쳐냄)',dmg:22,rng:9.0,cd:3.9,col:0xef4444,type:'aka'}, main:{name:'대신라천정',dmg:36,rng:10,cd:7.8,col:0x7c3aed,type:'collapse'}, domain:{name:'지폭천성 (地爆天星)',dmg:55,rng:22,cd:34,col:0x7c3aed,type:'anime_ult'} } },
+  // 귀멸의 칼날 +5 (10명)
+  { id:'inosuke', name:'하시비라 이노스케', emoji:'🐗', img:'./images/inosuke.png', isAnime:true, color:0x3b82f6, skin:0xf5c6a5, hair:0x1e293b, cloth:0xf5c6a5, pants:0x1e293b, weapon:'dual_blade', domainName:'짐승의 호흡 · 공간식각', domainColor:0x2563eb, ultType:'chainsaw_rampage', stats:{spd:1.17,hp:106,atk:1.12}, mv:{ punch:{name:'톱니 쌍검 베기',dmg:8,rng:3.1,cd:0.3,col:0x60a5fa,type:'melee'}, ab1:{name:'제3엄니 · 뜯어발기기',dmg:15,rng:5.5,cd:2.1,col:0x3b82f6,type:'rika_slash'}, ab2:{name:'제5엄니 · 광란',dmg:21,rng:6.0,cd:3.8,col:0x1d4ed8,type:'hachi'}, main:{name:'제10엄니 · 원전선아',dmg:34,rng:6.5,cd:7.4,col:0x38bdf8,type:'overtime'}, domain:{name:'짐승의 호흡 · 공간식각',dmg:51,rng:16,cd:32,col:0x2563eb,type:'anime_ult'} } },
+  { id:'shinobu', name:'코쵸 시노부', emoji:'🦋', img:'./images/shinobu.png', isAnime:true, color:0xc084fc, skin:0xffeedd, hair:0x1e1b4b, cloth:0xf8fafc, pants:0x111827, weapon:'katana', domainName:'벌레의 호흡 「지네의 춤」', domainColor:0xa855f7, ultType:'flaming_god', stats:{spd:1.24,hp:96,atk:1.12}, mv:{ punch:{name:'독침 찌르기',dmg:7,rng:3.1,cd:0.28,col:0xc084fc,type:'melee'}, ab1:{name:'나비의 춤 · 장난',dmg:15,rng:6.0,cd:2.0,col:0xa855f7,type:'transfigure'}, ab2:{name:'잠자리의 춤 · 복안육각',dmg:21,rng:5.5,cd:3.7,col:0x9333ea,type:'ratio'}, main:{name:'봉아의 춤 · 진휘',dmg:34,rng:7.0,cd:7.3,col:0xe879f9,type:'keiteiken'}, domain:{name:'벌레의 호흡 「지네의 춤」',dmg:51,rng:18,cd:31,col:0xa855f7,type:'anime_ult'} } },
+  { id:'tengen', name:'우즈이 텐겐', emoji:'💎', img:'./images/tengen.png', isAnime:true, color:0xfbbf24, skin:0xf5c6a5, hair:0xf8fafc, cloth:0x1e293b, pants:0x1e293b, weapon:'dual_blade', bulky:true, domainName:'소리의 호흡 「보면(譜面) 완성」', domainColor:0xf59e0b, ultType:'blade_storm', stats:{spd:1.18,hp:112,atk:1.13}, mv:{ punch:{name:'화려한 쌍검',dmg:8,rng:3.2,cd:0.3,col:0xfde047,type:'melee'}, ab1:{name:'제1형 · 굉(轟)',dmg:15,rng:6.0,cd:2.1,col:0xfbbf24,type:'collapse'}, ab2:{name:'제4형 · 향참무간',dmg:21,rng:6.5,cd:3.8,col:0xf97316,type:'hachi'}, main:{name:'제5형 · 명현주주',dmg:35,rng:7.0,cd:7.5,col:0xf59e0b,type:'overtime'}, domain:{name:'소리의 호흡 「보면 완성」',dmg:52,rng:16,cd:32,col:0xf59e0b,type:'anime_ult'} } },
+  { id:'muichiro', name:'토키토 무이치로', emoji:'🌫️', img:'./images/muichiro.png', isAnime:true, color:0x7dd3fc, skin:0xffeedd, hair:0x111827, cloth:0x0f172a, pants:0x0f172a, weapon:'katana', domainName:'안개의 호흡 제7형 「몽롱」', domainColor:0x38bdf8, ultType:'sanzen_sekai', stats:{spd:1.2,hp:100,atk:1.13}, mv:{ punch:{name:'하주 일륜도',dmg:8,rng:3.2,cd:0.29,col:0xbae6fd,type:'melee'}, ab1:{name:'제2형 · 팔겹안개',dmg:15,rng:5.5,cd:2.1,col:0x7dd3fc,type:'rika_slash'}, ab2:{name:'제4형 · 이류베기',dmg:21,rng:6.5,cd:3.8,col:0x38bdf8,type:'kai'}, main:{name:'제6형 · 달의 하소',dmg:35,rng:7.5,cd:7.4,col:0x0ea5e9,type:'mahoraga'}, domain:{name:'안개의 호흡 제7형 「몽롱」',dmg:52,rng:17,cd:32,col:0x38bdf8,type:'anime_ult'} } },
+  { id:'akaza', name:'아카자 (상현 3)', emoji:'❄️', img:'./images/akaza.png', isAnime:true, color:0x3b82f6, skin:0xe2e8f0, hair:0xf43f5e, cloth:0xbe185d, pants:0xf8fafc, tattoos:true, domainName:'파괴살 · 종식 「청은난잔광」', domainColor:0x2563eb, ultType:'serious_punch', stats:{spd:1.18,hp:114,atk:1.14}, mv:{ punch:{name:'파괴살 공백',dmg:8,rng:2.9,cd:0.29,col:0x60a5fa,type:'melee'}, ab1:{name:'파괴살 · 공식',dmg:15,rng:9.0,cd:2.1,col:0x3b82f6,type:'curses'}, ab2:{name:'파괴살 · 난식',dmg:21,rng:5.5,cd:3.8,col:0xf43f5e,type:'aoe_kick'}, main:{name:'파괴살 · 멸식',dmg:36,rng:6.0,cd:7.5,col:0x2563eb,type:'blackflash'}, domain:{name:'파괴살 · 종식 「청은난잔광」',dmg:54,rng:18,cd:33,col:0x2563eb,type:'anime_ult'} } },
+  // 드래곤볼 +5 (10명)
+  { id:'piccolo', name:'피콜로 (오렌지)', emoji:'🟢', img:'./images/piccolo.png', isAnime:true, color:0x22c55e, skin:0x22c55e, hair:0x22c55e, cloth:0x6d28d9, pants:0x6d28d9, cape:0xf8fafc, bald:true, domainName:'마관광살포 · 오렌지', domainColor:0xf97316, ultType:'broly_rage', stats:{spd:1.1,hp:116,atk:1.13}, mv:{ punch:{name:'신축 완력 펀치',dmg:8,rng:3.4,cd:0.32,col:0x4ade80,type:'melee'}, ab1:{name:'마관광살포',dmg:16,rng:12,cd:2.3,col:0xfacc15,type:'beam'}, ab2:{name:'마공포위탄',dmg:21,rng:9.5,cd:3.9,col:0xf97316,type:'curses'}, main:{name:'거대화 오렌지 일격',dmg:35,rng:6.5,cd:7.6,col:0xff5500,type:'overtime'}, domain:{name:'마관광살포 · 오렌지',dmg:52,rng:18,cd:33,col:0xf97316,type:'anime_ult'} } },
+  { id:'trunks', name:'미래 트랭크스', emoji:'🗡️', img:'./images/trunks.png', isAnime:true, color:0x60a5fa, skin:0xffd5b0, hair:0xc084fc, cloth:0x1d4ed8, pants:0x111827, weapon:'katana', domainName:'희망의 검 「소드 오브 호프」', domainColor:0x38bdf8, ultType:'getsuga_final', stats:{spd:1.17,hp:104,atk:1.13}, mv:{ punch:{name:'용자의 검격',dmg:8,rng:3.2,cd:0.31,col:0x7dd3fc,type:'melee'}, ab1:{name:'버닝 어택',dmg:15,rng:10,cd:2.2,col:0xfacc15,type:'aka'}, ab2:{name:'히트 돔 어택',dmg:21,rng:7.0,cd:3.9,col:0x38bdf8,type:'collapse'}, main:{name:'샤이닝 소드 어택',dmg:35,rng:7.0,cd:7.5,col:0x60a5fa,type:'rika_slash'}, domain:{name:'희망의 검 「소드 오브 호프」',dmg:53,rng:18,cd:33,col:0x38bdf8,type:'anime_ult'} } },
+  { id:'cell', name:'퍼펙트 셀', emoji:'🪲', img:'./images/cell.png', isAnime:true, color:0x16a34a, skin:0x4ade80, hair:0x111827, cloth:0x166534, pants:0x111827, armor:true, domainName:'태양계 파괴 에네르기파', domainColor:0x22c55e, ultType:'serious_punch', stats:{spd:1.15,hp:114,atk:1.14}, mv:{ punch:{name:'완전체 연타',dmg:8,rng:3.0,cd:0.31,col:0x4ade80,type:'melee'}, ab1:{name:'셀 주니어 기공파',dmg:14,rng:10,cd:2.2,col:0xa855f7,type:'curses'}, ab2:{name:'순간이동 마관광살포',dmg:19,rng:16,cd:3.8,col:0xfacc15,type:'instant_tp'}, main:{name:'퍼펙트 에네르기파',dmg:36,rng:13,cd:7.8,col:0x38bdf8,type:'pure_love'}, domain:{name:'태양계 파괴 에네르기파',dmg:55,rng:24,cd:34,col:0x22c55e,type:'anime_ult'} } },
+  { id:'buu', name:'마인 부우', emoji:'🍬', img:'./images/buu.png', isAnime:true, color:0xf472b6, skin:0xf9a8d4, hair:0xf9a8d4, cloth:0x111827, pants:0xf8fafc, bald:true, domainName:'인류 절멸 공격', domainColor:0xec4899, ultType:'bijudama', stats:{spd:1.12,hp:122,atk:1.12}, mv:{ punch:{name:'고무 탄력 펀치',dmg:8,rng:3.3,cd:0.32,col:0xf472b6,type:'melee'}, ab1:{name:'초콜릿 빔',dmg:14,rng:9.0,cd:2.3,col:0xe879f9,type:'cursed_speech'}, ab2:{name:'바니싱 볼',dmg:21,rng:10,cd:3.9,col:0xec4899,type:'aka'}, main:{name:'화염 성난 폭발',dmg:35,rng:8.0,cd:7.6,col:0xf43f5e,type:'collapse'}, domain:{name:'인류 절멸 공격',dmg:53,rng:22,cd:34,col:0xec4899,type:'anime_ult'} } },
+  { id:'beerus', name:'파괴신 비루스', emoji:'🐱', img:'./images/beerus.png', isAnime:true, color:0x9333ea, skin:0xa855f7, hair:0xa855f7, cloth:0x1e3a8a, pants:0x1e3a8a, bald:true, domainName:'파괴 (破壊 · Hakai)', domainColor:0x7e22ce, ultType:'genkidama', stats:{spd:1.2,hp:114,atk:1.16}, mv:{ punch:{name:'파괴신 체술',dmg:9,rng:3.0,cd:0.3,col:0xc084fc,type:'melee'}, ab1:{name:'파괴옥 연사',dmg:15,rng:11,cd:2.2,col:0xa855f7,type:'curses'}, ab2:{name:'파괴의 파동',dmg:22,rng:8.0,cd:3.9,col:0x7e22ce,type:'collapse'}, main:{name:'파괴신 심판구',dmg:37,rng:13,cd:8.0,col:0x9333ea,type:'murasaki'}, domain:{name:'파괴 (破壊 · Hakai)',dmg:56,rng:24,cd:35,col:0x7e22ce,type:'anime_ult'} } },
+  // 진격의 거인 +6 (10명)
+  { id:'reiner', name:'라이너 브라운', emoji:'🛡️', img:'./images/reiner.png', isAnime:true, color:0xd97706, skin:0xf5c6a5, hair:0xfde047, cloth:0x78350f, pants:0x451a03, bulky:true, armor:true, domainName:'갑옷 거인 「돌격 파괴」', domainColor:0xb45309, ultType:'broly_rage', stats:{spd:1.05,hp:126,atk:1.1}, mv:{ punch:{name:'경질화 펀치',dmg:8,rng:2.9,cd:0.34,col:0xfbbf24,type:'melee'}, ab1:{name:'갑옷 거인 태클',dmg:16,rng:6.5,cd:2.3,col:0xd97706,type:'keiteiken'}, ab2:{name:'지면 박살 내리치기',dmg:21,rng:6.5,cd:3.9,col:0x92400e,type:'collapse'}, main:{name:'전신 경질화 일격',dmg:35,rng:6.0,cd:7.6,col:0xf59e0b,type:'overtime'}, domain:{name:'갑옷 거인 「돌격 파괴」',dmg:50,rng:16,cd:33,col:0xb45309,type:'anime_ult'} } },
+  { id:'annie', name:'애니 레온하트', emoji:'💍', img:'./images/annie.png', isAnime:true, color:0x38bdf8, skin:0xffeedd, hair:0xfde047, cloth:0xf8fafc, pants:0x1e293b, hood:0x15803d, domainName:'여성형 거인 「경질화 각성」', domainColor:0x0ea5e9, ultType:'oni_mode', stats:{spd:1.18,hp:106,atk:1.12}, mv:{ punch:{name:'대인 격투술',dmg:8,rng:2.9,cd:0.3,col:0x7dd3fc,type:'melee'}, ab1:{name:'경질화 하이킥',dmg:15,rng:5.0,cd:2.1,col:0x38bdf8,type:'aoe_kick'}, ab2:{name:'거인의 포효',dmg:18,rng:8.0,cd:3.9,col:0x0ea5e9,type:'cursed_speech'}, main:{name:'크리스탈 피니시',dmg:35,rng:6.0,cd:7.5,col:0xbae6fd,type:'ratio'}, domain:{name:'여성형 거인 「경질화 각성」',dmg:48,rng:15,cd:32,col:0x0ea5e9,type:'anime_ult'} } },
+  { id:'zeke', name:'지크 예거', emoji:'⚾', img:'./images/zeke.png', isAnime:true, color:0x92400e, skin:0xf5c6a5, hair:0xfacc15, cloth:0x451a03, pants:0x1c1917, goggles:true, bulky:true, domainName:'짐승 거인 「완전 시합 투구」', domainColor:0x78350f, ultType:'rumbling', stats:{spd:1.06,hp:116,atk:1.13}, mv:{ punch:{name:'짐승의 완력',dmg:8,rng:3.2,cd:0.34,col:0xd97706,type:'melee'}, ab1:{name:'파쇄 돌팔매 (3연투)',dmg:15,rng:12,cd:2.2,col:0x78350f,type:'kanzashi'}, ab2:{name:'거인의 포효',dmg:19,rng:9.0,cd:4.0,col:0xb45309,type:'cursed_speech'}, main:{name:'직구 퍼펙트 게임',dmg:36,rng:12,cd:7.8,col:0xf59e0b,type:'aka'}, domain:{name:'짐승 거인 「완전 시합 투구」',dmg:53,rng:20,cd:34,col:0x78350f,type:'anime_ult'} } },
+  { id:'hange', name:'한지 조에', emoji:'👓', img:'./images/hange.png', isAnime:true, color:0x16a34a, skin:0xffeedd, hair:0x451a03, cloth:0x15803d, pants:0xf1f5f9, goggles:true, weapon:'dual_blade', domainName:'조사병단 단장 「뇌창 폭격」', domainColor:0xf97316, ultType:'hinokami_13', stats:{spd:1.16,hp:100,atk:1.12}, mv:{ punch:{name:'쌍검 참격',dmg:8,rng:3.1,cd:0.31,col:0x4ade80,type:'melee'}, ab1:{name:'뇌창 일제 사격',dmg:15,rng:10,cd:2.2,col:0xf97316,type:'curses'}, ab2:{name:'입체기동 포획',dmg:20,rng:7.0,cd:3.8,col:0x22c55e,type:'transfigure'}, main:{name:'초고속 연속 뇌창',dmg:35,rng:9.0,cd:7.5,col:0xfbbf24,type:'fuga'}, domain:{name:'조사병단 단장 「뇌창 폭격」',dmg:52,rng:17,cd:32,col:0xf97316,type:'anime_ult'} } },
+  { id:'erwin', name:'엘빈 스미스', emoji:'🫡', img:'./images/erwin.png', isAnime:true, color:0x15803d, skin:0xffeedd, hair:0xfde047, cloth:0x15803d, pants:0xf1f5f9, cape:0x15803d, weapon:'katana', domainName:'조사병단 「심장을 바쳐라!」', domainColor:0x22c55e, ultType:'sanzen_sekai', stats:{spd:1.14,hp:110,atk:1.13}, mv:{ punch:{name:'지휘검 참격',dmg:8,rng:3.2,cd:0.32,col:0x4ade80,type:'melee'}, ab1:{name:'진격 호령 돌진',dmg:15,rng:6.5,cd:2.2,col:0x22c55e,type:'keiteiken'}, ab2:{name:'신호탄 포격',dmg:21,rng:10,cd:3.9,col:0xfbbf24,type:'aka'}, main:{name:'단장의 결단 일격',dmg:35,rng:7.0,cd:7.6,col:0x16a34a,type:'mahoraga'}, domain:{name:'조사병단 「심장을 바쳐라!」',dmg:52,rng:18,cd:33,col:0x22c55e,type:'anime_ult'} } },
+  { id:'jean', name:'장 키르슈타인', emoji:'🐎', img:'./images/jean.png', isAnime:true, color:0x64748b, skin:0xffddcc, hair:0x78350f, cloth:0x15803d, pants:0xf1f5f9, weapon:'dual_blade', domainName:'기동 대장 「뇌창 강습」', domainColor:0x94a3b8, ultType:'blade_storm', stats:{spd:1.17,hp:104,atk:1.11}, mv:{ punch:{name:'입체기동 베기',dmg:8,rng:3.1,cd:0.3,col:0xcbd5e1,type:'melee'}, ab1:{name:'와이어 회피 돌진',dmg:14,rng:6.0,cd:2.1,col:0x94a3b8,type:'transfigure'}, ab2:{name:'뇌창 직격',dmg:21,rng:9.5,cd:3.8,col:0xfbbf24,type:'aka'}, main:{name:'연속 쌍검 참격',dmg:34,rng:6.0,cd:7.4,col:0x64748b,type:'rika_slash'}, domain:{name:'기동 대장 「뇌창 강습」',dmg:50,rng:15,cd:31,col:0x94a3b8,type:'anime_ult'} } },
+  // 블리치 +6 (10명)
+  { id:'orihime', name:'이노우에 오리히메', emoji:'🧡', img:'./images/orihime.png', isAnime:true, color:0xf97316, skin:0xffeedd, hair:0xf97316, cloth:0xf8fafc, pants:0x1e3a8a, domainName:'순순육화 「사상거절」', domainColor:0xfbbf24, ultType:'oni_mode', stats:{spd:1.1,hp:112,atk:1.09}, mv:{ punch:{name:'고천참순 반격',dmg:7,rng:3.0,cd:0.32,col:0xfbbf24,type:'melee'}, ab1:{name:'고천참순 (孤天斬盾)',dmg:15,rng:9.0,cd:2.2,col:0xf97316,type:'kai'}, ab2:{name:'삼천결순 (충격파)',dmg:20,rng:7.0,cd:3.8,col:0xfde047,type:'collapse'}, main:{name:'쌍천귀순 (치유+폭발)',dmg:32,rng:7.0,cd:7.6,col:0xfbbf24,type:'overtime'}, domain:{name:'순순육화 「사상거절」',dmg:46,rng:16,cd:32,col:0xfbbf24,type:'anime_ult'} } },
+  { id:'renji', name:'아바라이 렌지', emoji:'🐍', img:'./images/renji.png', isAnime:true, color:0xef4444, skin:0xf5c6a5, hair:0xdc2626, cloth:0x0f172a, pants:0x09090b, weapon:'katana', tattoos:true, domainName:'진 만해 「쌍왕사비미」', domainColor:0xdc2626, ultType:'hinokami_13', stats:{spd:1.14,hp:110,atk:1.12}, mv:{ punch:{name:'사비미 참격',dmg:8,rng:3.4,cd:0.32,col:0xf87171,type:'melee'}, ab1:{name:'짖어라 사비미 (사복포)',dmg:15,rng:8.0,cd:2.2,col:0xef4444,type:'keiteiken'}, ab2:{name:'비아절교 (狒牙絶咬)',dmg:21,rng:6.5,cd:3.8,col:0xdc2626,type:'collapse'}, main:{name:'사왕쌍격',dmg:35,rng:7.5,cd:7.6,col:0xb91c1c,type:'mahoraga'}, domain:{name:'진 만해 「쌍왕사비미」',dmg:53,rng:17,cd:33,col:0xdc2626,type:'anime_ult'} } },
+  { id:'toshiro', name:'히츠가야 토시로', emoji:'❄️', img:'./images/toshiro.png', isAnime:true, color:0x38bdf8, skin:0xffeedd, hair:0xf8fafc, cloth:0x0f172a, pants:0x09090b, weapon:'katana', cape:0xf8fafc, domainName:'만해 「대홍련빙륜환」', domainColor:0x0ea5e9, ultType:'indra_arrow', stats:{spd:1.17,hp:102,atk:1.13}, mv:{ punch:{name:'빙륜환 참격',dmg:8,rng:3.2,cd:0.3,col:0x7dd3fc,type:'melee'}, ab1:{name:'상천에 내려앉아라 빙륜환',dmg:15,rng:9.0,cd:2.2,col:0x38bdf8,type:'kai'}, ab2:{name:'천년빙뢰 (빙결)',dmg:19,rng:7.0,cd:3.9,col:0x0ea5e9,type:'cursed_speech'}, main:{name:'빙천백화장',dmg:35,rng:10,cd:7.8,col:0xe0f2fe,type:'kirin'}, domain:{name:'만해 「대홍련빙륜환」',dmg:53,rng:19,cd:33,col:0x0ea5e9,type:'anime_ult'} } },
+  { id:'kenpachi', name:'자라키 켄파치', emoji:'⚔️', img:'./images/kenpachi.png', isAnime:true, color:0xfacc15, skin:0xf5c6a5, hair:0x09090b, cloth:0x0f172a, pants:0x09090b, weapon:'katana', bulky:true, scar:true, domainName:'만해 · 야차 각성 「야쇄」', domainColor:0xdc2626, ultType:'broly_rage', stats:{spd:1.1,hp:124,atk:1.16}, mv:{ punch:{name:'안대 해제 참격',dmg:9,rng:3.4,cd:0.33,col:0xfacc15,type:'melee'}, ab1:{name:'삼켜라 야쇄',dmg:16,rng:6.0,cd:2.2,col:0xfbbf24,type:'rika_slash'}, ab2:{name:'양손 검도 베기',dmg:22,rng:6.0,cd:3.9,col:0xef4444,type:'hachi'}, main:{name:'공간 절단 일섬',dmg:37,rng:7.0,cd:7.8,col:0xdc2626,type:'blackflash'}, domain:{name:'만해 · 야차 각성 「야쇄」',dmg:54,rng:18,cd:34,col:0xdc2626,type:'anime_ult'} } },
+  { id:'ulquiorra', name:'우르키오라 시파', emoji:'🦇', img:'./images/ulquiorra.png', isAnime:true, color:0x22c55e, skin:0xf8fafc, hair:0x09090b, cloth:0xf8fafc, pants:0xf8fafc, weapon:'katana', domainName:'레스렉시온 제2계층 「란사 델 렐람파고」', domainColor:0x16a34a, ultType:'indra_arrow', stats:{spd:1.18,hp:106,atk:1.14}, mv:{ punch:{name:'흑익 참격',dmg:8,rng:3.2,cd:0.3,col:0x4ade80,type:'melee'}, ab1:{name:'세로 오스큐라스',dmg:15,rng:11,cd:2.2,col:0x111827,type:'beam'}, ab2:{name:'소니드 강습',dmg:20,rng:14,cd:3.8,col:0x22c55e,type:'instant_tp'}, main:{name:'뢰광의 창 투척',dmg:36,rng:12,cd:7.8,col:0x4ade80,type:'fuga'}, domain:{name:'제2계층 「란사 델 렐람파고」',dmg:54,rng:22,cd:34,col:0x16a34a,type:'anime_ult'} } },
+  { id:'grimmjow', name:'그림죠 재거잭', emoji:'🐆', img:'./images/grimmjow.png', isAnime:true, color:0x38bdf8, skin:0xf5c6a5, hair:0x38bdf8, cloth:0xf8fafc, pants:0xf8fafc, domainName:'레스렉시온 「데스가론」', domainColor:0x0ea5e9, ultType:'chainsaw_rampage', stats:{spd:1.2,hp:108,atk:1.13}, mv:{ punch:{name:'표범 발톱 연타',dmg:8,rng:2.9,cd:0.28,col:0x7dd3fc,type:'melee'}, ab1:{name:'그란 레이 세로',dmg:15,rng:10,cd:2.2,col:0x38bdf8,type:'aka'}, ab2:{name:'가라 데 라 판테라',dmg:21,rng:8.0,cd:3.8,col:0x0ea5e9,type:'curses'}, main:{name:'표왕 난무',dmg:35,rng:6.5,cd:7.4,col:0x38bdf8,type:'overtime'}, domain:{name:'레스렉시온 「데스가론」',dmg:52,rng:16,cd:32,col:0x0ea5e9,type:'anime_ult'} } },
+  // 체인소 맨 +6 (10명)
+  { id:'reze', name:'레제 (폭탄의 악마)', emoji:'💣', img:'./images/reze.png', isAnime:true, color:0xf97316, skin:0xffeedd, hair:0x581c87, cloth:0x111827, pants:0x111827, domainName:'밤 (Bomb) 「대폭발」', domainColor:0xff4500, ultType:'final_explosion', stats:{spd:1.18,hp:104,atk:1.13}, mv:{ punch:{name:'폭발 펀치',dmg:8,rng:2.9,cd:0.3,col:0xf97316,type:'melee'}, ab1:{name:'불꽃 점화 돌진',dmg:15,rng:6.0,cd:2.1,col:0xff5500,type:'keiteiken'}, ab2:{name:'미사일 어뢰 투하',dmg:21,rng:10,cd:3.8,col:0xef4444,type:'fuga'}, main:{name:'체인 폭탄 러시',dmg:35,rng:7.5,cd:7.5,col:0xfbbf24,type:'collapse'}, domain:{name:'밤 (Bomb) 「대폭발」',dmg:54,rng:18,cd:33,col:0xff4500,type:'anime_ult'} } },
+  { id:'kobeni', name:'히가시야마 코베니', emoji:'🔪', img:'./images/kobeni.png', isAnime:true, color:0xf8fafc, skin:0xffeedd, hair:0x1c1917, cloth:0x1e293b, pants:0x1e293b, weapon:'katana', domainName:'공포의 극한 「초고속 나이프」', domainColor:0x94a3b8, ultType:'blade_storm', stats:{spd:1.26,hp:94,atk:1.11}, mv:{ punch:{name:'비명 나이프 연타',dmg:7,rng:2.8,cd:0.26,col:0xe2e8f0,type:'melee'}, ab1:{name:'공포의 스텝 회피',dmg:14,rng:6.5,cd:1.9,col:0xcbd5e1,type:'transfigure'}, ab2:{name:'패닉 연속 베기',dmg:20,rng:5.5,cd:3.6,col:0xf87171,type:'hachi'}, main:{name:'생존 본능 크리티컬',dmg:34,rng:6.0,cd:7.2,col:0xfbbf24,type:'ratio'}, domain:{name:'공포의 극한 「초고속 나이프」',dmg:50,rng:15,cd:30,col:0x94a3b8,type:'anime_ult'} } },
+  { id:'himeno', name:'히메노 (유령의 악마)', emoji:'👻', img:'./images/himeno.png', isAnime:true, color:0x64748b, skin:0xffeedd, hair:0x1e293b, cloth:0x0f172a, pants:0x0f172a, blindfold:true, domainName:'유령의 악마 「전부 줄게」', domainColor:0x475569, ultType:'giant_fist', stats:{spd:1.1,hp:104,atk:1.11}, mv:{ punch:{name:'투명한 유령 주먹',dmg:8,rng:3.4,cd:0.32,col:0x94a3b8,type:'melee'}, ab1:{name:'고스트 핸드 포획',dmg:14,rng:9.0,cd:2.2,col:0x64748b,type:'ao'}, ab2:{name:'이지 리벤지 강타',dmg:21,rng:6.0,cd:3.9,col:0x475569,type:'collapse'}, main:{name:'유령의 거대 팔',dmg:34,rng:8.0,cd:7.5,col:0x334155,type:'mahoraga'}, domain:{name:'유령의 악마 「전부 줄게」',dmg:52,rng:16,cd:32,col:0x475569,type:'anime_ult'} } },
+  { id:'kishibe', name:'키시베 (최강 데블헌터)', emoji:'🥃', img:'./images/kishibe.png', isAnime:true, color:0x94a3b8, skin:0xf5c6a5, hair:0xfacc15, cloth:0x1e293b, pants:0x0f172a, scar:true, weapon:'katana', domainName:'최강 헌터 「무쌍 나이프」', domainColor:0x64748b, ultType:'blade_storm', stats:{spd:1.16,hp:112,atk:1.14}, mv:{ punch:{name:'베테랑 체술',dmg:8,rng:3.0,cd:0.3,col:0xcbd5e1,type:'melee'}, ab1:{name:'손톱·나이프 급소',dmg:16,rng:5.0,cd:2.1,col:0xe2e8f0,type:'ratio'}, ab2:{name:'실전 제압 태클',dmg:21,rng:5.5,cd:3.8,col:0x94a3b8,type:'aoe_kick'}, main:{name:'손톱의 악마 일섬',dmg:35,rng:6.5,cd:7.5,col:0xef4444,type:'rika_slash'}, domain:{name:'최강 헌터 「무쌍 나이프」',dmg:52,rng:15,cd:32,col:0x64748b,type:'anime_ult'} } },
+  { id:'angel', name:'천사의 악마', emoji:'👼', img:'./images/angel.png', isAnime:true, color:0xfde047, skin:0xffeedd, hair:0xf87171, cloth:0x0f172a, pants:0x0f172a, weapon:'katana', domainName:'수명 무기 「천년의 창」', domainColor:0xfacc15, ultType:'indra_arrow', stats:{spd:1.14,hp:100,atk:1.14}, mv:{ punch:{name:'십년의 검',dmg:8,rng:3.2,cd:0.32,col:0xfde047,type:'melee'}, ab1:{name:'백년의 창 투척',dmg:15,rng:10,cd:2.2,col:0xfbbf24,type:'arrow'}, ab2:{name:'천사의 날개 바람',dmg:20,rng:7.0,cd:3.9,col:0xf8fafc,type:'aka'}, main:{name:'오백년의 대검',dmg:36,rng:7.5,cd:7.8,col:0xfacc15,type:'mahoraga'}, domain:{name:'수명 무기 「천년의 창」',dmg:54,rng:20,cd:33,col:0xfacc15,type:'anime_ult'} } },
+  { id:'katana', name:'사무라이 소드', emoji:'⚔️', img:'./images/katana.png', isAnime:true, color:0x334155, skin:0xe2e8f0, hair:0x111111, cloth:0x1c1917, pants:0x09090b, weapon:'dual_blade', domainName:'발도 자세 「일섬 돌진」', domainColor:0x991b1b, ultType:'flaming_god', stats:{spd:1.18,hp:108,atk:1.13}, mv:{ punch:{name:'카타나 팔 베기',dmg:8,rng:3.2,cd:0.31,col:0x94a3b8,type:'melee'}, ab1:{name:'초고속 발도 돌진',dmg:16,rng:8.0,cd:2.1,col:0xdc2626,type:'keiteiken'}, ab2:{name:'양팔 회전 베기',dmg:21,rng:5.5,cd:3.8,col:0x475569,type:'hachi'}, main:{name:'악마의 발도참',dmg:35,rng:8.0,cd:7.5,col:0xef4444,type:'rika_slash'}, domain:{name:'발도 자세 「일섬 돌진」',dmg:52,rng:18,cd:32,col:0x991b1b,type:'anime_ult'} } },
+  // 나히아 +7 (10명)
+  { id:'allmight', name:'올마이트', emoji:'💪', img:'./images/allmight.png', isAnime:true, color:0xfacc15, skin:0xffd5b0, hair:0xfde047, cloth:0x1d4ed8, pants:0xdc2626, bulky:true, cape:0xfacc15, domainName:'유나이티드 스테이츠 오브 스매시!', domainColor:0xfacc15, ultType:'serious_punch', stats:{spd:1.16,hp:122,atk:1.16}, mv:{ punch:{name:'디트로이트 스매시',dmg:9,rng:3.1,cd:0.32,col:0xfde047,type:'melee'}, ab1:{name:'텍사스 스매시 (풍압)',dmg:16,rng:9.5,cd:2.2,col:0x38bdf8,type:'aka'}, ab2:{name:'캐롤라이나 스매시',dmg:22,rng:6.0,cd:3.8,col:0xf97316,type:'keiteiken'}, main:{name:'플러스 울트라 펀치!',dmg:37,rng:6.5,cd:7.8,col:0xfacc15,type:'blackflash'}, domain:{name:'유나이티드 스테이츠 오브 스매시!',dmg:56,rng:22,cd:34,col:0xfacc15,type:'anime_ult'} } },
+  { id:'uraraka', name:'우라라카 오챠코', emoji:'🪐', img:'./images/uraraka.png', isAnime:true, color:0xf472b6, skin:0xffeedd, hair:0x78350f, cloth:0xf472b6, pants:0x0f172a, domainName:'무중력 「메테오 샤워」', domainColor:0xec4899, ultType:'genkidama', stats:{spd:1.15,hp:100,atk:1.1}, mv:{ punch:{name:'건헤드 마샬 아츠',dmg:7,rng:2.8,cd:0.31,col:0xf9a8d4,type:'melee'}, ab1:{name:'제로 그래비티 (무중력)',dmg:14,rng:7.0,cd:2.2,col:0xf472b6,type:'ao'}, ab2:{name:'홈런 코멧',dmg:21,rng:9.0,cd:3.8,col:0xec4899,type:'aka'}, main:{name:'각성·와이어 제로 그래비티',dmg:34,rng:9.0,cd:7.5,col:0xf43f5e,type:'collapse'}, domain:{name:'무중력 「메테오 샤워」',dmg:51,rng:20,cd:32,col:0xec4899,type:'anime_ult'} } },
+  { id:'iida', name:'이이다 텐야', emoji:'🏎️', img:'./images/iida.png', isAnime:true, color:0x38bdf8, skin:0xffeedd, hair:0x1e3a8a, cloth:0xf8fafc, pants:0x1e293b, armor:true, domainName:'레시프로 터보 (초음속)', domainColor:0x0ea5e9, ultType:'godspeed_mode', stats:{spd:1.28,hp:102,atk:1.11}, mv:{ punch:{name:'엔진 킥',dmg:8,rng:2.9,cd:0.28,col:0x38bdf8,type:'melee'}, ab1:{name:'레시프로 버스트',dmg:15,rng:7.0,cd:2.0,col:0x0ea5e9,type:'keiteiken'}, ab2:{name:'레시프로 익스텐드',dmg:21,rng:5.5,cd:3.7,col:0x60a5fa,type:'aoe_kick'}, main:{name:'폭속 터보 킥',dmg:34,rng:6.5,cd:7.3,col:0x38bdf8,type:'overtime'}, domain:{name:'레시프로 터보 (초음속)',dmg:46,rng:16,cd:30,col:0x0ea5e9,type:'anime_ult'} } },
+  { id:'kirishima', name:'키리시마 에이지로', emoji:'🪨', img:'./images/kirishima.png', isAnime:true, color:0xdc2626, skin:0xf5c6a5, hair:0xef4444, cloth:0x7f1d1d, pants:0x111827, bulky:true, domainName:'경화 「언브레이커블」', domainColor:0xb91c1c, ultType:'broly_rage', stats:{spd:1.08,hp:124,atk:1.12}, mv:{ punch:{name:'레드 카운터',dmg:8,rng:2.8,cd:0.32,col:0xef4444,type:'melee'}, ab1:{name:'레드 건틀렛',dmg:15,rng:5.0,cd:2.2,col:0xdc2626,type:'keiteiken'}, ab2:{name:'레드 라이엇 러시',dmg:21,rng:5.5,cd:3.8,col:0x991b1b,type:'aoe_kick'}, main:{name:'언브레이커블 맹공',dmg:35,rng:6.0,cd:7.6,col:0xef4444,type:'blackflash'}, domain:{name:'경화 「언브레이커블」',dmg:49,rng:16,cd:32,col:0xb91c1c,type:'anime_ult'} } },
+  { id:'shigaraki', name:'시가라키 토무라', emoji:'🖐️', img:'./images/shigaraki.png', isAnime:true, color:0x9333ea, skin:0xe2e8f0, hair:0xf8fafc, cloth:0x111827, pants:0x111827, cape:0xdc2626, domainName:'각성 붕괴 「대지 소멸」', domainColor:0x7e22ce, ultType:'rumbling', stats:{spd:1.16,hp:114,atk:1.15}, mv:{ punch:{name:'붕괴 터치',dmg:8,rng:2.9,cd:0.31,col:0xa855f7,type:'melee'}, ab1:{name:'전파·에어 캐논',dmg:15,rng:10,cd:2.2,col:0x9333ea,type:'aka'}, ab2:{name:'광역 붕괴 웨이브',dmg:22,rng:8.0,cd:3.9,col:0x4c1d95,type:'collapse'}, main:{name:'올 포 원 대방출',dmg:36,rng:10,cd:7.8,col:0x7e22ce,type:'uzumaki'}, domain:{name:'각성 붕괴 「대지 소멸」',dmg:55,rng:22,cd:34,col:0x7e22ce,type:'anime_ult'} } },
+  { id:'dabi', name:'다비 (토도로키 토야)', emoji:'🔵', img:'./images/dabi.png', isAnime:true, color:0x2563eb, skin:0xe2e8f0, hair:0xf8fafc, cloth:0x0f172a, pants:0x09090b, stitches:true, domainName:'창염 「프로미넌스 번」', domainColor:0x1d4ed8, ultType:'final_explosion', stats:{spd:1.13,hp:100,atk:1.15}, mv:{ punch:{name:'창염 타격',dmg:8,rng:2.9,cd:0.31,col:0x3b82f6,type:'melee'}, ab1:{name:'푸른 불꽃 발사',dmg:16,rng:10,cd:2.1,col:0x2563eb,type:'fuga'}, ab2:{name:'헬스 커튼',dmg:22,rng:7.5,cd:3.9,col:0x1d4ed8,type:'collapse'}, main:{name:'창염 대폭발',dmg:36,rng:9.0,cd:7.6,col:0x38bdf8,type:'pure_love'}, domain:{name:'창염 「프로미넌스 번」',dmg:55,rng:20,cd:33,col:0x1d4ed8,type:'anime_ult'} } },
+  { id:'hawks', name:'호크스', emoji:'🪶', img:'./images/hawks.png', isAnime:true, color:0xef4444, skin:0xffeedd, hair:0xfacc15, cloth:0x1e293b, pants:0x0f172a, goggles:true, domainName:'강익 「깃털 난무」', domainColor:0xdc2626, ultType:'blade_storm', stats:{spd:1.25,hp:100,atk:1.12}, mv:{ punch:{name:'깃털 검 베기',dmg:8,rng:3.2,cd:0.28,col:0xf87171,type:'melee'}, ab1:{name:'강익 유도 깃털',dmg:14,rng:11,cd:2.0,col:0xef4444,type:'kanzashi'}, ab2:{name:'초음속 강하',dmg:21,rng:6.5,cd:3.7,col:0xfbbf24,type:'transfigure'}, main:{name:'이도류 깃털 폭풍',dmg:34,rng:7.0,cd:7.4,col:0xdc2626,type:'rika_slash'}, domain:{name:'강익 「깃털 난무」',dmg:52,rng:17,cd:31,col:0xdc2626,type:'anime_ult'} } },
+  // 원펀맨 +8 (10명)
+  { id:'tatsumaki', name:'전율의 타츠마키', emoji:'💚', img:'./images/tatsumaki.png', isAnime:true, color:0x22c55e, skin:0xffeedd, hair:0x4ade80, cloth:0x09090b, pants:0x09090b, domainName:'초능력 「운석 소환」', domainColor:0x16a34a, ultType:'genkidama', stats:{spd:1.16,hp:102,atk:1.16}, mv:{ punch:{name:'염력 충격',dmg:8,rng:3.5,cd:0.3,col:0x4ade80,type:'melee'}, ab1:{name:'염동력 구속',dmg:14,rng:11,cd:2.2,col:0x22c55e,type:'cursed_speech'}, ab2:{name:'염력 폭풍',dmg:22,rng:8.5,cd:3.8,col:0x16a34a,type:'collapse'}, main:{name:'초거대 바위 압축',dmg:36,rng:12,cd:7.8,col:0x4ade80,type:'murasaki'}, domain:{name:'초능력 「운석 소환」',dmg:55,rng:24,cd:34,col:0x16a34a,type:'anime_ult'} } },
+  { id:'fubuki', name:'지옥의 후부키', emoji:'🌪️', img:'./images/fubuki.png', isAnime:true, color:0x10b981, skin:0xffeedd, hair:0x064e3b, cloth:0x0f172a, pants:0x0f172a, cape:0xf8fafc, domainName:'염력 「헬 스톰」', domainColor:0x059669, ultType:'hinokami_13', stats:{spd:1.13,hp:100,atk:1.11}, mv:{ punch:{name:'염력 파동',dmg:7,rng:3.2,cd:0.32,col:0x34d399,type:'melee'}, ab1:{name:'사이코 커터',dmg:14,rng:9.5,cd:2.1,col:0x10b981,type:'kai'}, ab2:{name:'블리자드 배리어',dmg:20,rng:7.0,cd:3.8,col:0x059669,type:'aoe_kick'}, main:{name:'지옥의 폭풍',dmg:34,rng:9.0,cd:7.5,col:0x34d399,type:'uzumaki'}, domain:{name:'염력 「헬 스톰」',dmg:51,rng:17,cd:32,col:0x059669,type:'anime_ult'} } },
+  { id:'garou', name:'가로우 (우주 공포)', emoji:'🐺', img:'./images/garou.png', isAnime:true, color:0x8b5cf6, skin:0xf5c6a5, hair:0xe2e8f0, cloth:0x09090b, pants:0x09090b, domainName:'신살권 「핵분열·감마선 버스트」', domainColor:0x6d28d9, ultType:'aizen_hogyoku', stats:{spd:1.2,hp:114,atk:1.15}, mv:{ punch:{name:'유수암쇄권',dmg:8,rng:3.0,cd:0.28,col:0xa78bfa,type:'melee'}, ab1:{name:'선풍철참권',dmg:16,rng:7.0,cd:2.1,col:0x38bdf8,type:'kai'}, ab2:{name:'유수·선풍 교아룡살권',dmg:22,rng:6.0,cd:3.8,col:0x8b5cf6,type:'hachi'}, main:{name:'감마 레이 버스트',dmg:36,rng:12,cd:7.8,col:0xfacc15,type:'pure_love'}, domain:{name:'신살권 「핵분열·감마선 버스트」',dmg:54,rng:20,cd:34,col:0x6d28d9,type:'anime_ult'} } },
+  { id:'king', name:'킹 (S급 7위)', emoji:'👑', img:'./images/king.png', isAnime:true, color:0xfacc15, skin:0xffeedd, hair:0xfde047, cloth:0x1e293b, pants:0x0f172a, scar:true, domainName:'킹 엔진 「연옥무쌍폭렬파동포」', domainColor:0xfacc15, ultType:'serious_punch', stats:{spd:1.05,hp:110,atk:1.12}, mv:{ punch:{name:'킹의 눈빛',dmg:7,rng:3.0,cd:0.35,col:0xfde047,type:'melee'}, ab1:{name:'킹 엔진 (공포 스턴)',dmg:14,rng:11,cd:2.3,col:0xfbbf24,type:'cursed_speech'}, ab2:{name:'무한 콤보 (게임기)',dmg:21,rng:6.0,cd:3.9,col:0xf97316,type:'aoe_kick'}, main:{name:'초필살 위압감',dmg:34,rng:9.0,cd:7.6,col:0xef4444,type:'tomonari'}, domain:{name:'킹 엔진 「연옥무쌍폭렬파동포」',dmg:54,rng:22,cd:34,col:0xfacc15,type:'anime_ult'} } },
+  { id:'sonic', name:'음속의 소닉', emoji:'🥷', img:'./images/sonic.png', isAnime:true, color:0x6366f1, skin:0xffeedd, hair:0x09090b, cloth:0x312e81, pants:0x1e1b4b, weapon:'katana', domainName:'사영장 · 십영장 「초음속 베기」', domainColor:0x4f46e5, ultType:'flaming_god', stats:{spd:1.27,hp:98,atk:1.12}, mv:{ punch:{name:'닌자도 참격',dmg:8,rng:3.1,cd:0.27,col:0x818cf8,type:'melee'}, ab1:{name:'풍인각 (분신 돌진)',dmg:15,rng:8.0,cd:2.0,col:0x6366f1,type:'instant_tp'}, ab2:{name:'폭렬 수리검 3연사',dmg:20,rng:10,cd:3.7,col:0xf97316,type:'kanzashi'}, main:{name:'십영장 난무',dmg:34,rng:7.0,cd:7.3,col:0x4f46e5,type:'rika_slash'}, domain:{name:'십영장 「초음속 베기」',dmg:52,rng:18,cd:31,col:0x4f46e5,type:'anime_ult'} } },
+  { id:'bang', name:'실버팽 (뱅)', emoji:'🥋', img:'./images/bang.png', isAnime:true, color:0x38bdf8, skin:0xf5c6a5, hair:0xe2e8f0, cloth:0x0f172a, pants:0x0f172a, domainName:'유수암쇄권 「각성 호흡」', domainColor:0x0ea5e9, ultType:'godspeed_mode', stats:{spd:1.18,hp:108,atk:1.14}, mv:{ punch:{name:'유수암쇄권 연타',dmg:8,rng:2.9,cd:0.28,col:0x7dd3fc,type:'melee'}, ab1:{name:'흘려보내기 반격',dmg:15,rng:5.0,cd:2.1,col:0x38bdf8,type:'ratio'}, ab2:{name:'아박권 충격',dmg:21,rng:5.5,cd:3.8,col:0x0ea5e9,type:'aoe_kick'}, main:{name:'폭심해방권',dmg:36,rng:6.0,cd:7.5,col:0x60a5fa,type:'blackflash'}, domain:{name:'유수암쇄권 「각성 호흡」',dmg:47,rng:16,cd:31,col:0x0ea5e9,type:'anime_ult'} } },
+  { id:'boros', name:'보로스 (전우주의 패자)', emoji:'🌌', img:'./images/boros.png', isAnime:true, color:0xd946ef, skin:0x60a5fa, hair:0xf472b6, cloth:0x7c3aed, pants:0x1e1b4b, armor:true, domainName:'메테오릭 버스트 「붕성포효포」', domainColor:0xd946ef, ultType:'aizen_hogyoku', stats:{spd:1.18,hp:120,atk:1.16}, mv:{ punch:{name:'메테오릭 펀치',dmg:9,rng:3.1,cd:0.3,col:0xe879f9,type:'melee'}, ab1:{name:'초고속 돌진 강타',dmg:16,rng:7.5,cd:2.2,col:0xd946ef,type:'keiteiken'}, ab2:{name:'플라즈마 폭발',dmg:22,rng:8.0,cd:3.9,col:0xa855f7,type:'collapse'}, main:{name:'붕성포효포 (Planet Buster)',dmg:37,rng:13,cd:8.0,col:0xf43f5e,type:'pure_love'}, domain:{name:'메테오릭 버스트 「붕성포효포」',dmg:56,rng:22,cd:35,col:0xd946ef,type:'anime_ult'} } },
+  { id:'mumen', name:'무면허 라이더', emoji:'🚲', img:'./images/mumen.png', isAnime:true, color:0x22c55e, skin:0xffddbb, hair:0x78350f, cloth:0x15803d, pants:0x1e293b, goggles:true, domainName:'정의의 크래시!!', domainColor:0x22c55e, ultType:'giant_fist', stats:{spd:1.15,hp:110,atk:1.08}, mv:{ punch:{name:'저스티스 펀치',dmg:7,rng:2.7,cd:0.31,col:0x4ade80,type:'melee'}, ab1:{name:'저스티스 크래시 (돌진)',dmg:15,rng:7.0,cd:2.1,col:0x22c55e,type:'keiteiken'}, ab2:{name:'자전거 투척',dmg:19,rng:9.0,cd:3.8,col:0x16a34a,type:'aka'}, main:{name:'불굴의 투지 일격',dmg:33,rng:5.5,cd:7.2,col:0xfbbf24,type:'overtime'}, domain:{name:'정의의 크래시!!',dmg:48,rng:15,cd:30,col:0x22c55e,type:'anime_ult'} } },
+  // 헌터×헌터 +7 (10명)
+  { id:'kurapika', name:'크라피카', emoji:'⛓️', img:'./images/kurapika.png', isAnime:true, color:0xfacc15, skin:0xffeedd, hair:0xfde047, cloth:0x1d4ed8, pants:0xf8fafc, sharingan:true, domainName:'엠페러 타임 「절대시간」', domainColor:0xef4444, ultType:'oni_mode', stats:{spd:1.16,hp:106,atk:1.13}, mv:{ punch:{name:'홀리 체인 타격',dmg:8,rng:3.2,cd:0.31,col:0xfacc15,type:'melee'}, ab1:{name:'체인 제일 (구속)',dmg:14,rng:10,cd:2.2,col:0x94a3b8,type:'cursed_speech'}, ab2:{name:'다우징 체인',dmg:21,rng:8.0,cd:3.8,col:0xfbbf24,type:'ratio'}, main:{name:'저지먼트 체인',dmg:35,rng:10,cd:7.6,col:0xef4444,type:'tomonari'}, domain:{name:'엠페러 타임 「절대시간」',dmg:48,rng:16,cd:32,col:0xef4444,type:'anime_ult'} } },
+  { id:'leorio', name:'레오리오 파라디나이트', emoji:'💼', img:'./images/leorio.png', isAnime:true, color:0x3b82f6, skin:0xf5c6a5, hair:0x111111, cloth:0x1e3a8a, pants:0x1e3a8a, goggles:true, tie:0xef4444, domainName:'워프 펀치 「원격 어퍼컷」', domainColor:0x2563eb, ultType:'giant_fist', stats:{spd:1.12,hp:108,atk:1.11}, mv:{ punch:{name:'가방 휘두르기',dmg:8,rng:2.9,cd:0.32,col:0x60a5fa,type:'melee'}, ab1:{name:'워프 펀치 (원거리)',dmg:15,rng:12,cd:2.2,col:0x3b82f6,type:'tomonari'}, ab2:{name:'방출계 충격파',dmg:20,rng:6.5,cd:3.8,col:0x2563eb,type:'collapse'}, main:{name:'분노의 정권 찌르기',dmg:34,rng:6.0,cd:7.5,col:0x1d4ed8,type:'blackflash'}, domain:{name:'워프 펀치 「원격 어퍼컷」',dmg:50,rng:16,cd:31,col:0x2563eb,type:'anime_ult'} } },
+  { id:'chrollo', name:'클로로 루실후르', emoji:'📖', img:'./images/chrollo.png', isAnime:true, color:0x7c3aed, skin:0xffeedd, hair:0x09090b, cloth:0x3b0764, pants:0x111827, cape:0x1e1b4b, domainName:'스킬 헌터 「도적의 극의」', domainColor:0x6d28d9, ultType:'aizen_hogyoku', stats:{spd:1.16,hp:106,atk:1.14}, mv:{ punch:{name:'벤즈 나이프',dmg:8,rng:3.0,cd:0.3,col:0xa855f7,type:'melee'}, ab1:{name:'선 앤 문 (폭발 각인)',dmg:15,rng:8.0,cd:2.2,col:0xf97316,type:'fuga'}, ab2:{name:'인도어 피쉬',dmg:21,rng:8.5,cd:3.9,col:0x7c3aed,type:'gyokuken'}, main:{name:'블랙 보이스 · 대폭발',dmg:35,rng:9.0,cd:7.6,col:0x6d28d9,type:'uzumaki'}, domain:{name:'스킬 헌터 「도적의 극의」',dmg:53,rng:18,cd:33,col:0x6d28d9,type:'anime_ult'} } },
+  { id:'meruem', name:'메르엠 (개미의 왕)', emoji:'👑', img:'./images/meruem.png', isAnime:true, color:0x22c55e, skin:0x4ade80, hair:0x14532d, cloth:0x1e1b4b, pants:0x1e1b4b, armor:true, bald:true, domainName:'왕의 오라 「포토닉 레이지 브래스트」', domainColor:0x9333ea, ultType:'serious_punch', stats:{spd:1.2,hp:122,atk:1.16}, mv:{ punch:{name:'왕의 꼬리/일격',dmg:9,rng:3.2,cd:0.29,col:0x4ade80,type:'melee'}, ab1:{name:'초고속 참수 돌진',dmg:16,rng:7.0,cd:2.1,col:0xa855f7,type:'transfigure'}, ab2:{name:'엔(円) 섬광',dmg:21,rng:10,cd:3.8,col:0xfacc15,type:'nue'}, main:{name:'분노의 레이지 블래스트',dmg:37,rng:13,cd:8.0,col:0xd946ef,type:'pure_love'}, domain:{name:'왕의 오라 「레이지 브래스트」',dmg:56,rng:22,cd:35,col:0x9333ea,type:'anime_ult'} } },
+  { id:'netero', name:'아이작 네테로', emoji:'🙏', img:'./images/netero.png', isAnime:true, color:0xfbbf24, skin:0xffeedd, hair:0xf8fafc, cloth:0xf8fafc, pants:0x1e293b, domainName:'백식관음 「제로의 장」', domainColor:0xfacc15, ultType:'genkidama', stats:{spd:1.2,hp:114,atk:1.15}, mv:{ punch:{name:'감사하는 정권',dmg:8,rng:3.0,cd:0.28,col:0xfde047,type:'melee'}, ab1:{name:'제1의 장',dmg:15,rng:7.0,cd:2.1,col:0xfbbf24,type:'aoe_kick'}, ab2:{name:'제99의 장 (연타)',dmg:22,rng:7.5,cd:3.8,col:0xf59e0b,type:'hachi'}, main:{name:'제로(Zero)의 광선',dmg:37,rng:12,cd:7.9,col:0xfef08a,type:'pure_love'}, domain:{name:'백식관음 「제로의 장」',dmg:55,rng:22,cd:34,col:0xfacc15,type:'anime_ult'} } },
+  { id:'illumi', name:'이르미 조르딕', emoji:'📌', img:'./images/illumi.png', isAnime:true, color:0x6366f1, skin:0xf8fafc, hair:0x09090b, cloth:0x166534, pants:0x111827, domainName:'침인 (針人) 「조종 바늘의 비」', domainColor:0x4f46e5, ultType:'blade_storm', stats:{spd:1.16,hp:104,atk:1.12}, mv:{ punch:{name:'암살 침 투척',dmg:8,rng:3.2,cd:0.3,col:0x818cf8,type:'melee'}, ab1:{name:'염침 3연사',dmg:15,rng:10,cd:2.1,col:0x6366f1,type:'kanzashi'}, ab2:{name:'살기 위압 (공포)',dmg:18,rng:9.0,cd:3.9,col:0x4c1d95,type:'cursed_speech'}, main:{name:'급소 염침 폭발',dmg:35,rng:9.0,cd:7.5,col:0x4f46e5,type:'tomonari'}, domain:{name:'침인 「조종 바늘의 비」',dmg:52,rng:18,cd:32,col:0x4f46e5,type:'anime_ult'} } },
+  { id:'feitan', name:'페이탄 포르토', emoji:'☀️', img:'./images/feitan.png', isAnime:true, color:0xf97316, skin:0xffeedd, hair:0x0f172a, cloth:0x111827, pants:0x111827, weapon:'katana', domainName:'페인 패커 「라이징 선」', domainColor:0xff5500, ultType:'final_explosion', stats:{spd:1.23,hp:100,atk:1.14}, mv:{ punch:{name:'우산 검 베기',dmg:8,rng:3.1,cd:0.28,col:0xa855f7,type:'melee'}, ab1:{name:'초고속 잔상 베기',dmg:15,rng:6.5,cd:2.0,col:0x6366f1,type:'rika_slash'}, ab2:{name:'열기 파동',dmg:21,rng:7.0,cd:3.8,col:0xf97316,type:'collapse'}, main:{name:'리플렉트 열선',dmg:35,rng:9.0,cd:7.5,col:0xff5500,type:'fuga'}, domain:{name:'페인 패커 「라이징 선」',dmg:54,rng:20,cd:33,col:0xff5500,type:'anime_ult'} } },
 ];
 
 // ══════════════════════════════════════════════
@@ -1162,8 +1282,62 @@ let p1CharIdx = 0, oppCharIdx = 2, difficulty = 'normal';
 let leftMouseHeld = false, rightMouseHeld = false;
 let lastMX = 0, lastMY = 0;
 let camYaw = 0, camPitch = 0.42, camZoom = 0;
+let camShake = 0;
+let comboCount = 0, comboTimer = null;
+let sfxEnabled = localStorage.getItem('jjk_3d_sfx_v1') !== '0';
+let seriesFilter = 'all';
 let cameraView = localStorage.getItem('jjk_3d_cam_view_v1') || '3rd';
 const keys = {};
+
+// ── Web Audio API 실시간 효과음 엔진 ──
+let audioCtx = null;
+function playSFX(type) {
+  if (!sfxEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'punch') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(170, t); osc.frequency.exponentialRampToValueAtTime(45, t+0.11);
+      gain.gain.setValueAtTime(0.22, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.12);
+      osc.start(t); osc.stop(t+0.12);
+    } else if (type === 'slash') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(680, t); osc.frequency.exponentialRampToValueAtTime(140, t+0.14);
+      gain.gain.setValueAtTime(0.14, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.15);
+      osc.start(t); osc.stop(t+0.15);
+    } else if (type === 'heavy' || type === 'beam') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, t); osc.frequency.exponentialRampToValueAtTime(32, t+0.42);
+      gain.gain.setValueAtTime(0.28, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.44);
+      osc.start(t); osc.stop(t+0.44);
+    } else if (type === 'dash') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(320, t); osc.frequency.exponentialRampToValueAtTime(720, t+0.13);
+      gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.14);
+      osc.start(t); osc.stop(t+0.14);
+    } else if (type === 'block') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(480, t); osc.frequency.exponentialRampToValueAtTime(240, t+0.08);
+      gain.gain.setValueAtTime(0.1, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.09);
+      osc.start(t); osc.stop(t+0.09);
+    } else if (type === 'domain' || type === 'transform') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(85, t); osc.frequency.linearRampToValueAtTime(210, t+0.55);
+      gain.gain.setValueAtTime(0.3, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.6);
+      osc.start(t); osc.stop(t+0.6);
+    }
+  } catch {}
+}
+function addShake(v) { camShake = Math.min(1.6, Math.max(camShake, v)); }
+function registerCombo() {
+  comboCount++;
+  const cb = document.getElementById('combo-box');
+  if (cb) {
+    cb.textContent = `🔥 ${comboCount} HIT!`;
+    cb.classList.add('show');
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => { comboCount = 0; cb.classList.remove('show'); }, 2200);
+  }
+}
 
 const DIFF = {
   easy:    { think:1.6,  block:0.08, agg:0.22, domThr:0.05 },
@@ -1185,7 +1359,7 @@ let netRole = null; // 'host' | 'guest'
 let guestInput = { mx:0, mz:0, jump:false, block:false, punch:false, ab1:false, ab2:false, main:false, domain:false };
 let netSyncInt = null;
 let remoteInfo = { charIdx: 2, lv: 1, name: '상대방' };
-let pendingGuest = { ab1:false, ab2:false, main:false, domain:false, simple:false };
+let pendingGuest = { ab1:false, ab2:false, main:false, domain:false, simple:false, dash:false };
 
 function cleanupPeer() {
   if (netSyncInt) { clearInterval(netSyncInt); netSyncInt = null; }
@@ -1214,6 +1388,24 @@ function refreshLobbyUI() {
   oppGrid.innerHTML = '';
   luGrid.innerHTML = '';
 
+  const SERIES_MAP = {
+    jjk: ['itadori','gojo','sukuna','megumi','nobara','yuta','toudou','nanami','getou','mahito'],
+    onepiece: ['luffy','zoro','sanji','ace','shanks','law','nami','robin','kaido','doflamingo'],
+    naruto: ['naruto','sasuke','kakashi','itachi','madara','sakura','hinata','gaara','minato','pain'],
+    kimetsu: ['tanjiro','zenitsu','nezuko','rengoku','giyuu','inosuke','shinobu','tengen','muichiro','akaza'],
+    db: ['goku','vegeta','gohan','frieza','broly','piccolo','trunks','cell','buu','beerus'],
+    aot: ['levi','eren','mikasa','armin','reiner','annie','zeke','hange','erwin','jean'],
+    bleach: ['ichigo','rukia','aizen','byakuya','orihime','renji','toshiro','kenpachi','ulquiorra','grimmjow'],
+    csm: ['denji','power','aki','makima','reze','kobeni','himeno','kishibe','angel','katana'],
+    mha: ['deku','bakugo','todoroki','allmight','uraraka','iida','kirishima','shigaraki','dabi','hawks'],
+    opm: ['saitama','genos','tatsumaki','fubuki','garou','king','sonic','bang','boros','mumen'],
+    hxh: ['gon','killua','hisoka','kurapika','leorio','chrollo','meruem','netero','illumi','feitan'],
+  };
+  function matchSeries(id) {
+    if (seriesFilter === 'all') return true;
+    return (SERIES_MAP[seriesFilter] || []).includes(id);
+  }
+
   CHARS.forEach((c, i) => {
     const prog = getCharProg(c.id);
     const need = expNeeded(prog.lv);
@@ -1222,27 +1414,29 @@ function refreshLobbyUI() {
     const bonusAtk = Math.round((c.stats.atk * (1 + (prog.lv - 1) * 0.05)) * 100);
     const lvUpCost = prog.lv * 90;
 
-    // P1 card
-    const c1 = document.createElement('div');
-    c1.className = 'c-card' + (i === p1CharIdx ? ' sel' : '');
-    c1.innerHTML = `
-      <span class="c-lv">Lv.${prog.lv}</span>
-      <div class="c-img-wrap"><img src="${c.img}" alt="${c.name}" onerror="this.style.display='none';this.parentNode.textContent='${c.emoji}'"></div>
-      <div class="c-name">${c.name}</div>
-      <div class="c-stat">HP ${bonusHp}</div>
-      <div class="c-exp-bar"><div class="c-exp-fill" style="width:${pct}%"></div></div>`;
-    c1.onclick = () => { p1CharIdx = i; refreshLobbyUI(); };
-    p1Grid.appendChild(c1);
+    if (matchSeries(c.id)) {
+      // P1 card
+      const c1 = document.createElement('div');
+      c1.className = 'c-card' + (i === p1CharIdx ? ' sel' : '');
+      c1.innerHTML = `
+        <span class="c-lv">Lv.${prog.lv}</span>
+        <div class="c-img-wrap"><img src="${c.img}" alt="${c.name}" onerror="this.style.display='none';this.parentNode.textContent='${c.emoji}'"></div>
+        <div class="c-name">${c.name}</div>
+        <div class="c-stat">HP ${bonusHp}</div>
+        <div class="c-exp-bar"><div class="c-exp-fill" style="width:${pct}%"></div></div>`;
+      c1.onclick = () => { p1CharIdx = i; refreshLobbyUI(); };
+      p1Grid.appendChild(c1);
 
-    // Opponent card
-    const c2 = document.createElement('div');
-    c2.className = 'c-card' + (i === oppCharIdx ? ' sel' : '');
-    c2.innerHTML = `
-      <div class="c-img-wrap"><img src="${c.img}" alt="${c.name}" onerror="this.style.display='none';this.parentNode.textContent='${c.emoji}'"></div>
-      <div class="c-name">${c.name}</div>
-      <div class="c-stat">${c.mv.main.name}</div>`;
-    c2.onclick = () => { oppCharIdx = i; refreshLobbyUI(); };
-    oppGrid.appendChild(c2);
+      // Opponent card
+      const c2 = document.createElement('div');
+      c2.className = 'c-card' + (i === oppCharIdx ? ' sel' : '');
+      c2.innerHTML = `
+        <div class="c-img-wrap"><img src="${c.img}" alt="${c.name}" onerror="this.style.display='none';this.parentNode.textContent='${c.emoji}'"></div>
+        <div class="c-name">${c.name}</div>
+        <div class="c-stat">${c.mv.main.name}</div>`;
+      c2.onclick = () => { oppCharIdx = i; refreshLobbyUI(); };
+      oppGrid.appendChild(c2);
+    }
 
     // Level-Up Place card
     const lu = document.createElement('div');
@@ -1275,6 +1469,15 @@ function refreshLobbyUI() {
   document.getElementById('opp-panel-title').textContent =
     gameMode === 'local2p' ? '🔴 플레이어 2 캐릭터' : '🔴 싸울 상대 선택';
 }
+
+document.querySelectorAll('.s-tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.s-tab').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    seriesFilter = b.dataset.s;
+    refreshLobbyUI();
+  };
+});
 
 document.querySelectorAll('.m-tab').forEach(btn => {
   btn.onclick = () => {
@@ -1400,13 +1603,32 @@ function initThree() {
   });
 }
 
+function createStoneTexture() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#d8e0ea'; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(100,116,139,0.28)'; ctx.lineWidth = 3;
+  for (let i=0; i<=512; i+=64) {
+    ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(512,i); ctx.stroke();
+  }
+  for (let i=0; i<180; i++) {
+    ctx.fillStyle = `rgba(148,163,184,${Math.random()*0.14})`;
+    ctx.fillRect(Math.random()*512, Math.random()*512, 6+Math.random()*14, 6+Math.random()*14);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 14);
+  return tex;
+}
+
 function buildArena() {
   arenaObstacles = [];
 
-  // 초대형 바닥 (반지름 65, 직경 130m)
+  // 초대형 석조 텍스처 바닥 (반지름 65, 직경 130m)
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(65, 84),
-    new THREE.MeshStandardMaterial({ color:0xdce3ec, roughness:.84, metalness:.06 })
+    new THREE.MeshStandardMaterial({ map:createStoneTexture(), roughness:.78, metalness:.08 })
   );
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
 
@@ -1499,7 +1721,15 @@ function buildArena() {
     ball.position.set(px, 15.6, pz); scene.add(ball);
   }
 
-  skyMesh = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 32), new THREE.MeshBasicMaterial({ color:0x9bd0ff, side:THREE.BackSide }));
+  skyMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(280, 32, 32),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: { topCol:{value:new THREE.Color(0x3b82f6)}, botCol:{value:new THREE.Color(0xe0f2fe)} },
+      vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform vec3 topCol; uniform vec3 botCol; varying vec3 vPos; void main(){ float h = clamp((vPos.y + 10.0)/240.0, 0.0, 1.0); gl_FragColor = vec4(mix(botCol, topCol, pow(h,0.75)), 1.0); }'
+    })
+  );
   scene.add(skyMesh);
 
   const pGeo = new THREE.BufferGeometry(), pArr = new Float32Array(700*3);
@@ -1848,6 +2078,7 @@ function activateDomain(caster, opponent, isRemote=false) {
   setTimeout(() => { nd.style.opacity = '0'; }, 3200);
 
   showCutin(charData, charData.domainName, charData.domainColor);
+  playSFX('domain'); addShake(0.85);
 
   // 전용 크기 영역 결계 그룹 (중심: domCenter, 반지름: DOMAIN_RADIUS = 16)
   const domGrp = new THREE.Group();
@@ -1962,7 +2193,10 @@ function deactivateDomain() {
   scene.background.setHex(0xaedbff);
   scene.fog.color.setHex(0xaedbff);
   scene.fog.density = 0.0042;
-  if (skyMesh) skyMesh.material.color.setHex(0x9bd0ff);
+  if (skyMesh && skyMesh.material.uniforms) {
+    skyMesh.material.uniforms.topCol.value.setHex(0x3b82f6);
+    skyMesh.material.uniforms.botCol.value.setHex(0xe0f2fe);
+  }
   domMeshes.forEach(m => scene.remove(m)); domMeshes = [];
 }
 
@@ -1993,7 +2227,7 @@ class Player {
     this.baseAtkMult = this.atkMult;
     this.baseSpdMult = this.spdMult;
     this.dmgReduce = 1.0;
-    this.cds = { punch:0, ab1:0, ab2:0, main:0, domain:0, simple:0 };
+    this.cds = { punch:0, ab1:0, ab2:0, main:0, domain:0, simple:0, dash:0 };
     const md = buildMesh(cd, side);
     this.mesh = md.group; this.rig = md.rig; this.bMat = md.bMat; this.hMat = md.hMat;
     this.torso = md.torso;
@@ -2037,6 +2271,28 @@ class Player {
     return true;
   }
 
+  dash(dir, isRemote=false) {
+    if (!isRemote && (this.cds.dash > 0 || this.isBlocking)) return false;
+    this.cds.dash = 2.2;
+    const d = dir.clone();
+    d.y = 0;
+    if (d.lengthSq() < 0.001) {
+      d.set(Math.sin(this.mesh.rotation.y), 0, Math.cos(this.mesh.rotation.y));
+    } else d.normalize();
+    if (!isRemote) {
+      this.vel.add(d.multiplyScalar(22 * this.spdMult));
+      this.vel.y = Math.max(this.vel.y, 1.8);
+    }
+    showSkill(this.side===1 ? 'p1' : 'ai', '⚡ 고속 돌진');
+    playSFX('dash');
+    spawnRing(this.pos.clone(), this.cd.color, 18);
+    spawnHit(this.pos.clone(), 0xffffff, 10);
+    if (netRole === 'host' && !isRemote && conn && conn.open) {
+      conn.send({ type:'fx', who:this.side, moveType:'dash' });
+    }
+    return true;
+  }
+
   startTransform(duration, opts) {
     this.transformTime = duration;
     this.transformName = opts.name || '각성 모드';
@@ -2049,6 +2305,7 @@ class Player {
     if (opts.auraCol !== undefined) this.aura.material.color.setHex(opts.auraCol);
     if (opts.heal) this.hp = Math.min(this.maxHP, this.hp + opts.heal);
     if (opts.ab1Name && this.side === 1) document.getElementById('an-ab1').textContent = opts.ab1Name;
+    playSFX('transform'); addShake(0.65);
     spawnBurst(this.pos.clone(), opts.auraCol || this.cd.color);
     updateHUD();
   }
@@ -2147,8 +2404,13 @@ class Player {
       }
     }
 
-    const dx = opp.pos.x - this.pos.x, dz = opp.pos.z - this.pos.z;
-    this.mesh.rotation.y = Math.atan2(dx, dz);
+    // 플레이어 직접 조종 캐릭터는 내가 바라보는 방향 유지, AI만 상대를 자동 주시
+    if (this.isAI) {
+      const dx = opp.pos.x - this.pos.x, dz = opp.pos.z - this.pos.z;
+      this.mesh.rotation.y = Math.atan2(dx, dz);
+    } else if (typeof this.manualYaw === 'number') {
+      this.mesh.rotation.y = this.manualYaw;
+    }
 
     const flatSpd = Math.hypot(this.vel.x, this.vel.z);
     this.animateLimbs(dt, flatSpd);
@@ -2157,7 +2419,7 @@ class Player {
     this.auraMat.opacity = this.transformTime > 0 ? .28 : (this.isBlocking ? .26 : (.06 + (1 - this.hp/this.maxHP)*.14));
   }
 
-  attack(type, opp) {
+  attack(type, opp, aimDir=null) {
     const mv = this.cd.mv[type];
     if (!mv) return false;
     if (this.cds[type] > 0) return false;
@@ -2175,8 +2437,15 @@ class Player {
     }
 
     const dist = this.pos.distanceTo(opp.pos);
-    const dir = opp.pos.clone().sub(this.pos).normalize();
+    const dir = aimDir ? aimDir.clone().normalize() : opp.pos.clone().sub(this.pos).normalize();
+    const flatAim = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+    const flatToOpp = opp.pos.clone().sub(this.pos); flatToOpp.y = 0;
+    const inFront = !aimDir || dist < 1.8 || (flatToOpp.lengthSq() > 0.001 && flatToOpp.normalize().dot(flatAim) > 0.25);
     const dmg = mv.dmg * this.atkMult;
+    if (mv.type === 'melee') playSFX('punch');
+    else if (mv.type === 'kai' || mv.type === 'hachi' || mv.type === 'rika_slash') playSFX('slash');
+    else if (mv.type === 'anime_ult' || mv.type === 'murasaki' || mv.type === 'pure_love' || mv.type === 'blackflash') playSFX('beam');
+    else if (mv.type !== 'domain') playSFX('heavy');
 
     switch (mv.type) {
       case 'domain':
@@ -2184,14 +2453,16 @@ class Player {
         activateDomain(this, opp);
         break;
       case 'melee':
-        spawnHit(this.pos.clone(), mv.col, 6);
-        if (dist < mv.rng) opp.takeDmg(dmg, this.cd.color, true);
+        spawnHit(this.pos.clone().add(flatAim.clone().multiplyScalar(1.2)), mv.col, 6);
+        if (dist < mv.rng && inFront) opp.takeDmg(dmg, this.cd.color, true);
         break;
       case 'keiteiken':
         spawnHit(this.pos.clone(), mv.col, 10);
-        this.vel.add(dir.clone().multiplyScalar(6));
+        this.vel.add(flatAim.clone().multiplyScalar(6));
         setTimeout(() => {
-          if (this.pos.distanceTo(opp.pos) < mv.rng*1.2) {
+          const d2 = this.pos.distanceTo(opp.pos);
+          const f2 = opp.pos.clone().sub(this.pos); f2.y = 0;
+          if (d2 < mv.rng*1.2 && (!aimDir || d2 < 2.0 || f2.normalize().dot(flatAim) > 0.2)) {
             opp.takeDmg(dmg*0.5, this.cd.color, true);
             setTimeout(() => {
               if (!opp.dead) { spawnHit(opp.pos.clone(), 0x00ffff, 14); opp.takeDmg(dmg*0.6, 0x00ffff, false); }
@@ -2201,14 +2472,18 @@ class Player {
         break;
       case 'aoe_kick':
         spawnRing(this.pos.clone(), mv.col, 20);
-        if (dist < mv.rng) { opp.takeDmg(dmg, this.cd.color, true); opp.vel.add(dir.clone().multiplyScalar(6)); }
+        if (dist < mv.rng) { opp.takeDmg(dmg, this.cd.color, true); opp.vel.add(flatAim.clone().multiplyScalar(6)); }
         break;
       case 'blackflash':
         showCutin(this.cd, mv.name, 0xff0033); flashScreen(0x220000, .45); showCT(mv.name, 0xff0033);
-        this.vel.add(dir.clone().multiplyScalar(7));
+        this.vel.add(flatAim.clone().multiplyScalar(7));
         setTimeout(() => {
-          if (this.pos.distanceTo(opp.pos) < mv.rng*1.3) { spawnBlackFlashVFX(opp.pos.clone()); opp.takeDmg(dmg, 0xff0033, false); }
-          else spawnBlackFlashVFX(this.pos.clone().add(dir.clone().multiplyScalar(2)));
+          const d2 = this.pos.distanceTo(opp.pos);
+          const f2 = opp.pos.clone().sub(this.pos); f2.y = 0;
+          if (d2 < mv.rng*1.3 && (!aimDir || d2 < 2.2 || f2.normalize().dot(flatAim) > 0.2)) {
+            spawnBlackFlashVFX(opp.pos.clone()); opp.takeDmg(dmg, 0xff0033, false);
+          }
+          else spawnBlackFlashVFX(this.pos.clone().add(flatAim.clone().multiplyScalar(2.4)));
         }, 180);
         break;
       case 'ao': fireProj(this.pos.clone(), dir, mv.col, .36, 7.5, dmg, this.side, false, 'pull'); break;
@@ -2488,7 +2763,11 @@ class Player {
     if (this.dead) return;
     let d = amount;
     const blocked = this.isBlocking && canBlock;
-    if (blocked) d *= .28;
+    if (blocked) { d *= .28; playSFX('block'); }
+    else {
+      addShake(Math.min(0.85, d / 35));
+      if (this.side === 2 || (gameMode === 'online' && netRole === 'guest' && this.side === 1)) registerCombo();
+    }
     if (this.simpleDomainTime > 0) d *= .45;
     d *= this.dmgReduce;
     this.hp = Math.max(0, this.hp - d);
@@ -2596,7 +2875,7 @@ class AI {
   }
   exec(dt, opp) {
     const dist = this.p.pos.distanceTo(opp.pos), dir = opp.pos.clone().sub(this.p.pos).normalize(), p = this.p;
-    if (this.state === 'APPROACH') { p.isBlocking = false; p.vel.x += dir.x * p.spdMult * 2.4; p.vel.z += dir.z * p.spdMult * 2.4; }
+    if (this.state === 'APPROACH') { p.isBlocking = false; p.vel.x += dir.x * p.spdMult * 2.4; p.vel.z += dir.z * p.spdMult * 2.4; if (dist > 12 && p.cds.dash <= 0 && Math.random() < 0.25) p.dash(dir); }
     else if (this.state === 'RETREAT') { p.isBlocking = false; p.vel.x += -dir.x * p.spdMult * 2.0; p.vel.z += -dir.z * p.spdMult * 2.0; if (p.cds.ab1<=0) p.attack('ab1', opp); }
     else if (this.state === 'ATTACK') {
       p.isBlocking = false;
@@ -2643,6 +2922,7 @@ function handleRemoteFX(fx) {
   const target = fx.who === 1 ? game.ai : game.player;
   if (!caster || !target) return;
   if (fx.moveType === 'simple') { caster.activateSimpleDomain(true); return; }
+  if (fx.moveType === 'dash') { caster.dash(new THREE.Vector3(), true); return; }
   const mv = caster.cd.mv[fx.moveType];
   if (!mv) return;
   showSkill(fx.who === 1 ? 'p1' : 'ai', mv.name);
@@ -2660,8 +2940,13 @@ function handleRemoteFX(fx) {
 function updateHUD() {
   const p = game.player, a = game.ai;
   if (!p || !a) return;
-  document.getElementById('p1-hp').style.width = (p.hp/p.maxHP*100) + '%';
-  document.getElementById('ai-hp').style.width = (a.hp/a.maxHP*100) + '%';
+  const p1Pct = (p.hp/p.maxHP*100) + '%';
+  const aiPct = (a.hp/a.maxHP*100) + '%';
+  document.getElementById('p1-hp').style.width = p1Pct;
+  document.getElementById('ai-hp').style.width = aiPct;
+  const p1Lag = document.getElementById('p1-hp-lag'), aiLag = document.getElementById('ai-hp-lag');
+  if (p1Lag) p1Lag.style.width = p1Pct;
+  if (aiLag) aiLag.style.width = aiPct;
 
   // 내가 조종하는 캐릭터의 스킬 바 표시 (온라인 Guest일 경우 P2 기준)
   const me = (gameMode === 'online' && netRole === 'guest') ? a : p;
@@ -2691,6 +2976,12 @@ function updateHUD() {
   if (sBar) sBar.style.width = Math.max(0, 1 - sCd/14)*100 + '%';
   if (sSlot) { sSlot.classList.toggle('ready', sCd <= 0); sSlot.classList.toggle('oncd', sCd > 0); }
   if (sTxt) sTxt.textContent = me.simpleDomainTime > 0 ? `유지 ${me.simpleDomainTime.toFixed(1)}초` : (sCd > 0 ? sCd.toFixed(1) + '초' : '사용 가능');
+  // 돌진 UI 갱신
+  const dCd = me.cds.dash || 0;
+  const dBar = document.getElementById('cd-dash'), dSlot = document.getElementById('sl-dash'), dTxt = document.getElementById('txt-dash');
+  if (dBar) dBar.style.width = Math.max(0, 1 - dCd/2.2)*100 + '%';
+  if (dSlot) { dSlot.classList.toggle('ready', dCd <= 0); dSlot.classList.toggle('oncd', dCd > 0); }
+  if (dTxt) dTxt.textContent = dCd > 0 ? dCd.toFixed(1) + '초' : '사용 가능';
   document.getElementById('block-ind').classList.toggle('show', me.isBlocking);
   if (domActive) document.getElementById('domain-timer-bar').style.width = (domTimer/DOM_DUR*280) + 'px';
   const tb = document.getElementById('transform-bar');
@@ -2757,7 +3048,10 @@ function startGame(c1Idx=p1CharIdx, lv1=null, c2Idx=oppCharIdx, lv2=1) {
 
   if (scene) { while(scene.children.length) scene.remove(scene.children[0]); }
   projectiles = []; vfx = []; domActive = false; domMeshes = [];
-  camYaw = 0; camPitch = 0.42; camZoom = 0;
+  camYaw = (gameMode === 'online' && netRole === 'guest') ? Math.PI/2 : -Math.PI/2;
+  camPitch = 0.42; camZoom = 0;
+  document.getElementById('crosshair').style.display = 'block';
+  document.getElementById('cam-hint').textContent = '마우스 이동: 화면 회전 (클릭=커서 숨김/펀치, ESC=커서 표시)';
   if (timerInt) clearInterval(timerInt);
   if (domInterval) clearInterval(domInterval);
   if (netSyncInt) clearInterval(netSyncInt);
@@ -2777,6 +3071,7 @@ function startGame(c1Idx=p1CharIdx, lv1=null, c2Idx=oppCharIdx, lv2=1) {
 
   game.player = new Player(pChar, 1, p1Lv);
   game.ai     = new Player(aChar, 2, p2Lv);
+  game.ai.isAI = (gameMode === 'ai');
   game.aiCtrl = (gameMode === 'ai') ? new AI(game.ai) : null;
 
   setupAbBar((gameMode === 'online' && netRole === 'guest') ? aChar : pChar);
@@ -2814,12 +3109,15 @@ function startGame(c1Idx=p1CharIdx, lv1=null, c2Idx=oppCharIdx, lv2=1) {
         if (keys['KeyW']) mv.add(fwd); if (keys['KeyS']) mv.sub(fwd);
         if (keys['KeyD']) mv.add(rgt); if (keys['KeyA']) mv.sub(rgt);
         if (mv.length() > 0) mv.normalize();
+        const aim = getMyAimDir();
         conn.send({
-          type:'input', mx:+mv.x.toFixed(2), mz:+mv.z.toFixed(2), jump:!!keys['Space'], block:!!keys['KeyF'],
+          type:'input', mx:+mv.x.toFixed(2), mz:+mv.z.toFixed(2),
+          ax:+aim.x.toFixed(3), ay:+aim.y.toFixed(3), az:+aim.z.toFixed(3), yaw:+(camYaw + Math.PI).toFixed(2),
+          jump:!!keys['Space'], block:!!keys['KeyF'],
           punch:!!(leftMouseHeld || keys['KeyG']),
-          ab1:pendingGuest.ab1, ab2:pendingGuest.ab2, main:pendingGuest.main, domain:pendingGuest.domain, simple:pendingGuest.simple
+          ab1:pendingGuest.ab1, ab2:pendingGuest.ab2, main:pendingGuest.main, domain:pendingGuest.domain, simple:pendingGuest.simple, dash:pendingGuest.dash
         });
-        pendingGuest.ab1 = pendingGuest.ab2 = pendingGuest.main = pendingGuest.domain = pendingGuest.simple = false;
+        pendingGuest.ab1 = pendingGuest.ab2 = pendingGuest.main = pendingGuest.domain = pendingGuest.simple = pendingGuest.dash = false;
       }
     }, 50);
   }
@@ -2832,6 +3130,8 @@ function startGame(c1Idx=p1CharIdx, lv1=null, c2Idx=oppCharIdx, lv2=1) {
 function endGame(reason, remoteData=null) {
   if (!gameRunning) return;
   gameRunning = false;
+  document.getElementById('crosshair').style.display = 'none';
+  if (document.pointerLockElement) document.exitPointerLock?.();
   clearInterval(timerInt);
   if (netSyncInt) { clearInterval(netSyncInt); netSyncInt = null; }
   deactivateDomain();
@@ -2907,6 +3207,18 @@ function endGame(reason, remoteData=null) {
 // ══════════════════════════════════════════════
 let animLooping = false;
 
+function getMyAimDir() {
+  if (cameraView === '1st' || cameraView === '2nd') {
+    const pitchOff = camPitch - 0.35;
+    return new THREE.Vector3(
+      -Math.sin(camYaw) * Math.cos(pitchOff),
+      -Math.sin(pitchOff),
+      -Math.cos(camYaw) * Math.cos(pitchOff)
+    ).normalize();
+  }
+  return new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
+}
+
 function updateGameCamera(me, opp) {
   if (!me || !opp) return;
   if (cameraView === '1st') {
@@ -2920,19 +3232,22 @@ function updateGameCamera(me, opp) {
     const lz = me.pos.z - Math.cos(camYaw)*Math.cos(camPitch - 0.35)*10;
     camera.lookAt(lx, ly, lz);
   } else if (cameraView === '2nd') {
-    // 2인칭 시점: 상대방 위치(어깨/눈)에서 내 캐릭터를 바라보기
+    // 2인칭 시점: 내 캐릭터 바로 뒤(오버 숄더/백뷰)에서 앞을 바라보기
     me.mesh.visible = true;
     opp.mesh.visible = true;
-    const dir = me.pos.clone().sub(opp.pos).normalize();
-    const tx = opp.pos.x - dir.x * 2.4;
-    const ty = opp.pos.y + 3.0;
-    const tz = opp.pos.z - dir.z * 2.4;
-    camera.position.x += (tx - camera.position.x)*.18;
-    camera.position.y += (ty - camera.position.y)*.18;
-    camera.position.z += (tz - camera.position.z)*.18;
-    camera.lookAt(me.pos.x, me.pos.y + 1.4, me.pos.z);
+    const distBack = Math.max(3.5, Math.min(11, 5.5 + camZoom * 0.4));
+    const tx = me.pos.x + Math.sin(camYaw)*Math.cos(camPitch)*distBack;
+    const ty = me.pos.y + 2.2 + Math.sin(camPitch)*distBack;
+    const tz = me.pos.z + Math.cos(camYaw)*Math.cos(camPitch)*distBack;
+    camera.position.x += (tx - camera.position.x)*.25;
+    camera.position.y += (ty - camera.position.y)*.25;
+    camera.position.z += (tz - camera.position.z)*.25;
+    const lx = me.pos.x - Math.sin(camYaw)*10;
+    const ly = me.pos.y + 1.6 - Math.sin(camPitch - 0.35)*6;
+    const lz = me.pos.z - Math.cos(camYaw)*10;
+    camera.lookAt(lx, ly, lz);
   } else {
-    // 3인칭 시점: 기본 대전 시점
+    // 3인칭 시점: 넓은 대전 시점
     me.mesh.visible = true;
     opp.mesh.visible = true;
     const mid = me.pos.clone().add(opp.pos).multiplyScalar(.5);
@@ -2943,6 +3258,12 @@ function updateGameCamera(me, opp) {
     camera.position.z += (mid.z + Math.cos(camYaw)*Math.cos(camPitch)*camDist - camera.position.z)*.14;
     camera.lookAt(mid.x, mid.y + 1.5, mid.z);
   }
+  if (camShake > 0.01) {
+    camera.position.x += (Math.random() - 0.5) * camShake;
+    camera.position.y += (Math.random() - 0.5) * camShake * 0.7;
+    camera.position.z += (Math.random() - 0.5) * camShake;
+    camShake *= 0.84;
+  } else camShake = 0;
 }
 
 function animate() {
@@ -2975,6 +3296,7 @@ function animate() {
       for (let i=projectiles.length-1; i>=0; i--) {
         const pr = projectiles[i]; pr.life -= dt;
         pr.m.position.add(pr.dir.clone().multiplyScalar(pr.spd*dt));
+        if (Math.random() < 0.45) spawnHit(pr.m.position.clone().add(new THREE.Vector3(0,-1.4,0)), pr.heavy ? 0xfbbf24 : 0x38bdf8, 1);
         if (pr.fxType === 'shuriken') pr.m.rotation.y += dt*16;
         else if (pr.fxType === 'murasaki') { pr.m.rotation.x += dt*6; pr.m.rotation.y += dt*6; }
         const tgt = pr.owner===1 ? a : p;
@@ -2993,6 +3315,7 @@ function animate() {
       updateHUD();
     } else {
       // ── Host / AI / Local 2P Simulation ──
+      p.manualYaw = camYaw + Math.PI;
       if (!p.dead && keys['KeyE']) { p.activateSimpleDomain(); keys['KeyE'] = false; }
       if (!p.dead && p.stunTime <= 0) {
         p.isBlocking = !!keys['KeyF'];
@@ -3003,12 +3326,14 @@ function animate() {
           if (keys['KeyW']) mv.add(fwd); if (keys['KeyS']) mv.sub(fwd);
           if (keys['KeyD']) mv.add(rgt); if (keys['KeyA']) mv.sub(rgt);
           if (mv.length() > 0) { mv.normalize().multiplyScalar(p.spdMult * 3.6); p.vel.x += mv.x; p.vel.z += mv.z; }
+          if (keys['ShiftLeft'] || keys['KeyQ']) { p.dash(mv.lengthSq()>0 ? mv : fwd); keys['ShiftLeft'] = false; keys['KeyQ'] = false; }
           if (keys['Space'] && p.onGround) { p.vel.y = 7.5; p.onGround = false; }
-          if ((leftMouseHeld || keys['KeyG']) && p.cds.punch <= 0) p.attack('punch', a);
-          if (keys['Digit1']) { p.attack('ab1', a);    keys['Digit1'] = false; }
-          if (keys['Digit2']) { p.attack('ab2', a);    keys['Digit2'] = false; }
-          if (keys['Digit3']) { p.attack('main', a);   keys['Digit3'] = false; }
-          if (keys['Digit4']) { p.attack('domain', a); keys['Digit4'] = false; }
+          const aim = getMyAimDir();
+          if ((leftMouseHeld || keys['KeyG']) && p.cds.punch <= 0) p.attack('punch', a, aim);
+          if (keys['Digit1']) { p.attack('ab1', a, aim);    keys['Digit1'] = false; }
+          if (keys['Digit2']) { p.attack('ab2', a, aim);    keys['Digit2'] = false; }
+          if (keys['Digit3']) { p.attack('main', a, aim);   keys['Digit3'] = false; }
+          if (keys['Digit4']) { p.attack('domain', a, aim); keys['Digit4'] = false; }
         }
       }
 
@@ -3025,6 +3350,7 @@ function animate() {
           if (keys['ArrowUp']) mv2.add(fwd);   if (keys['ArrowDown']) mv2.sub(fwd);
           if (keys['ArrowRight']) mv2.add(rgt);if (keys['ArrowLeft']) mv2.sub(rgt);
           if (mv2.length() > 0) { mv2.normalize().multiplyScalar(a.spdMult * 2.8); a.vel.x += mv2.x; a.vel.z += mv2.z; }
+          if (keys['KeyK']) { a.dash(mv2); keys['KeyK'] = false; }
           if (keys['ShiftRight'] && a.onGround) { a.vel.y = 7.5; a.onGround = false; }
           if (keys['KeyJ'] && a.cds.punch <= 0) a.attack('punch', p);
           if (keys['KeyU']) { a.attack('ab1', p);    keys['KeyU'] = false; }
@@ -3034,18 +3360,21 @@ function animate() {
         }
         }
       } else if (gameMode === 'online' && netRole === 'host' && !a.dead) {
+        if (typeof guestInput.yaw === 'number') a.manualYaw = guestInput.yaw;
         if (guestInput.simple) { a.activateSimpleDomain(); guestInput.simple = false; }
         if (a.stunTime <= 0) {
         a.isBlocking = !!guestInput.block;
         if (!a.isBlocking) {
           a.vel.x += guestInput.mx * a.spdMult * 3.6;
           a.vel.z += guestInput.mz * a.spdMult * 3.6;
+          const gAim = (typeof guestInput.ax === 'number') ? new THREE.Vector3(guestInput.ax, guestInput.ay, guestInput.az) : null;
+          if (guestInput.dash) { a.dash(new THREE.Vector3(guestInput.mx, 0, guestInput.mz)); guestInput.dash = false; }
           if (guestInput.jump && a.onGround) { a.vel.y = 7.5; a.onGround = false; }
-          if (guestInput.punch && a.cds.punch <= 0) a.attack('punch', p);
-          if (guestInput.ab1)    { a.attack('ab1', p);    guestInput.ab1 = false; }
-          if (guestInput.ab2)    { a.attack('ab2', p);    guestInput.ab2 = false; }
-          if (guestInput.main)   { a.attack('main', p);   guestInput.main = false; }
-          if (guestInput.domain) { a.attack('domain', p); guestInput.domain = false; }
+          if (guestInput.punch && a.cds.punch <= 0) a.attack('punch', p, gAim);
+          if (guestInput.ab1)    { a.attack('ab1', p, gAim);    guestInput.ab1 = false; }
+          if (guestInput.ab2)    { a.attack('ab2', p, gAim);    guestInput.ab2 = false; }
+          if (guestInput.main)   { a.attack('main', p, gAim);   guestInput.main = false; }
+          if (guestInput.domain) { a.attack('domain', p, gAim); guestInput.domain = false; }
         }
         }
       }
@@ -3057,6 +3386,7 @@ function animate() {
       for (let i=projectiles.length-1; i>=0; i--) {
         const pr = projectiles[i]; pr.life -= dt;
         pr.m.position.add(pr.dir.clone().multiplyScalar(pr.spd*dt));
+        if (Math.random() < 0.45) spawnHit(pr.m.position.clone().add(new THREE.Vector3(0,-1.4,0)), pr.heavy ? 0xfbbf24 : 0x38bdf8, 1);
         if (pr.fxType === 'shuriken') pr.m.rotation.y += dt*16;
         else if (pr.fxType === 'murasaki') { pr.m.rotation.x += dt*6; pr.m.rotation.y += dt*6; }
         const tgt = pr.owner===1 ? a : p;
@@ -3134,21 +3464,39 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Digit3') pendingGuest.main = true;
   if (e.code === 'Digit4') pendingGuest.domain = true;
   if (e.code === 'KeyE')   pendingGuest.simple = true;
+  if (e.code === 'ShiftLeft' || e.code === 'KeyQ') pendingGuest.dash = true;
   if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const cv = document.getElementById('cv');
+let prevFreeMX = null, prevFreeMY = null;
 cv.addEventListener('mousedown', e => {
-  if (e.button === 0) leftMouseHeld = true;
+  if (e.button === 0) {
+    leftMouseHeld = true;
+    if (gameRunning && !document.querySelector('#settings-modal.open, #bug-modal.open, #admin-modal.open')) {
+      try { if (document.pointerLockElement !== cv) cv.requestPointerLock?.(); } catch {}
+    }
+  }
   if (e.button === 2) { rightMouseHeld = true; lastMX = e.clientX; lastMY = e.clientY; }
 });
 window.addEventListener('mousemove', e => {
-  if (!rightMouseHeld) return;
-  const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
-  lastMX = e.clientX; lastMY = e.clientY;
-  camYaw  -= dx * 0.007;
-  camPitch = Math.max(0.14, Math.min(1.25, camPitch + dy * 0.005));
+  const modalOpen = !!document.querySelector('#settings-modal.open, #bug-modal.open, #admin-modal.open');
+  if (gameRunning && !modalOpen) {
+    // 1·2·3인칭 모두: 마우스 커서 없이(Pointer Lock) 또는 자유 이동으로 화면 회전!
+    let dx = 0, dy = 0;
+    if (document.pointerLockElement === cv) {
+      dx = e.movementX || 0; dy = e.movementY || 0;
+    } else {
+      if (prevFreeMX !== null) { dx = e.clientX - prevFreeMX; dy = e.clientY - prevFreeMY; }
+      prevFreeMX = e.clientX; prevFreeMY = e.clientY;
+    }
+    camYaw  -= dx * 0.0045;
+    const minP = (cameraView === '1st') ? -0.55 : 0.08;
+    camPitch = Math.max(minP, Math.min(1.22, camPitch + dy * 0.0038));
+    return;
+  }
+  prevFreeMX = null; prevFreeMY = null;
 });
 window.addEventListener('mouseup', e => {
   if (e.button === 0) leftMouseHeld = false;
@@ -3363,9 +3711,19 @@ document.getElementById('adm-clear-bugs').onclick = () => {
 // ══════════════════════════════════════════════
 function openSettingsModal() {
   document.querySelectorAll('.cam-opt').forEach(b => b.classList.toggle('sel', b.dataset.cam === cameraView));
+  const sb = document.getElementById('sfx-toggle-btn');
+  if (sb) { sb.textContent = sfxEnabled ? 'ON' : 'OFF'; sb.style.background = sfxEnabled ? '#22c55e' : '#64748b'; }
   document.getElementById('set-status').textContent = '';
   document.getElementById('settings-modal').classList.add('open');
 }
+document.getElementById('sfx-toggle-btn').onclick = () => {
+  sfxEnabled = !sfxEnabled;
+  localStorage.setItem('jjk_3d_sfx_v1', sfxEnabled ? '1' : '0');
+  const sb = document.getElementById('sfx-toggle-btn');
+  sb.textContent = sfxEnabled ? 'ON' : 'OFF';
+  sb.style.background = sfxEnabled ? '#22c55e' : '#64748b';
+  if (sfxEnabled) playSFX('dash');
+};
 document.getElementById('open-set-btn').onclick = openSettingsModal;
 document.getElementById('hud-set-btn').onclick  = openSettingsModal;
 document.getElementById('close-set-btn').onclick = () => document.getElementById('settings-modal').classList.remove('open');
@@ -3377,8 +3735,9 @@ document.querySelectorAll('.cam-opt').forEach(b => {
     cameraView = b.dataset.cam;
     localStorage.setItem('jjk_3d_cam_view_v1', cameraView);
     document.querySelectorAll('.cam-opt').forEach(x => x.classList.toggle('sel', x === b));
-    const names = { '1st':'1인칭 (내 눈 시점)', '2nd':'2인칭 (상대방 시점)', '3rd':'3인칭 (기본 시점)' };
+    const names = { '1st':'1인칭 (내 눈 시점)', '2nd':'2인칭 (내 뒤 백뷰 시점)', '3rd':'3인칭 (넓은 대전 시점)' };
     document.getElementById('set-status').textContent = `✅ ${names[cameraView]}으로 변경되었습니다!`;
+    document.getElementById('cam-hint').textContent = '마우스 이동: 화면 회전 (클릭=커서 숨김/펀치, ESC=커서 표시)';
   };
 });
 
